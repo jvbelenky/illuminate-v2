@@ -3500,3 +3500,82 @@ describe('length units', () => {
     expect(get(userSettings).units).toBe('meters');
   });
 });
+
+describe('ASHRAE 241 room inputs', () => {
+  const inputs = { space_type: 'classroom', occupants: 25 } as never;
+
+  beforeEach(() => {
+    vi.resetModules();
+    setupStorageMocks();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    projectSessionStore = {};
+  });
+
+  it('session init carries room.ashrae241', async () => {
+    let body: { room: Record<string, unknown> } | null = null;
+    server.use(
+      http.post(`${API_BASE}/session/init`, async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ success: true, message: 'ok', lamp_count: 0, zone_count: 0 });
+      })
+    );
+    const { project } = await import('./project');
+    project.updateRoom({ ashrae241: inputs });
+    await project.initSession();
+    expect(body!.room.ashrae241).toEqual(inputs);
+  });
+
+  it('session init omits ashrae241 when unset', async () => {
+    let body: { room: Record<string, unknown> } | null = null;
+    server.use(
+      http.post(`${API_BASE}/session/init`, async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ success: true, message: 'ok', lamp_count: 0, zone_count: 0 });
+      })
+    );
+    const { project } = await import('./project');
+    await project.initSession();
+    expect('ashrae241' in body!.room).toBe(false);
+  });
+
+  it('load response restores ashrae241 into the room store', async () => {
+    const { project, room } = await import('./project');
+    project.loadFromApiResponse({
+      success: true,
+      room: { x: 4, y: 6, z: 2.7, shape: 'rectangle', vertices: [], wall_ids: [], units: 'meters', standard: 'ANSI IES RP 27.1-22 (ACGIH Limits)', precision: 1, enable_reflectance: false, air_changes: 0, ozone_decay_constant: 2.7, ashrae241: inputs },
+      lamps: [], zones: [], objects: [],
+    } as never);
+    expect(get(room).ashrae241).toEqual(inputs);
+  });
+
+  it('survives the sessionStorage save', async () => {
+    const { project } = await import('./project');
+    project.updateRoom({ ashrae241: inputs });
+    await vi.advanceTimersByTimeAsync(2000);
+    const saved = JSON.parse(Object.values(projectSessionStore)[0]);
+    expect(saved.room.ashrae241).toEqual(inputs);
+  });
+
+  it('updateRoom({ ashrae241: null }) sends null to clear; other edits omit the key', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.patch(`${API_BASE}/session/room`, async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ success: true });
+      })
+    );
+    const { project } = await import('./project');
+    await project.initSession();
+    project.updateRoom({ ashrae241: null });
+    await project.whenSynced();
+    project.updateRoom({ air_changes: 3 });
+    await project.whenSynced();
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]).toHaveProperty('ashrae241', null);
+    expect(bodies[1]).not.toHaveProperty('ashrae241');
+  });
+});

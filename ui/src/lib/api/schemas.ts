@@ -219,6 +219,7 @@ export const LoadedRoomSchema = z.object({
   air_changes: z.number(),
   ozone_decay_constant: z.number(),
   colormap: z.string().nullable().optional(),
+  ashrae241: z.record(z.string(), z.unknown()).nullable().optional(),
 }).passthrough();
 
 export const LoadedLampSchema = z.object({

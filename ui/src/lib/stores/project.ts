@@ -1,7 +1,7 @@
 import { writable, derived, get } from 'svelte/store';
 import { browser } from '$app/environment';
 import { defaultProject, defaultSurfaceSpacings, defaultSurfaceNumPoints, uniformReflectances, ROOM_DEFAULTS, type Project, type LampInstance, type CalcZone, type RoomConfig, type RoomOverrides, type StateHashes, type SceneObject, type SurfaceSpacings, type SurfaceNumPointsAll, type SurfaceReflectances, type FloorPlanPlacement, type ReportMeta, type HiddenItems, type ZonePlotSettings } from '$lib/types/project';
-import type { RoomGeometry } from '$lib/api/contract';
+import type { Ashrae241Inputs, RoomGeometry } from '$lib/api/contract';
 import { isPolygonRoom, roomExtents, normalizeCCW, surfaceIdsFor, FLOOR_CEILING_IDS, isOriginRectangle, scaleOutlineTo } from '$lib/utils/roomGeometry';
 import { lampHasInfoData } from '$lib/utils/wavelengthColor';
 import { overridesWithReflectance, overridesWithTransmittance } from '$lib/utils/objectFaces';
@@ -420,6 +420,7 @@ function projectToSessionInit(p: Project): SessionInitRequest {
       // correct default. Sending frontend-computed values inflates grids for large rooms.
       air_changes: p.room.air_changes ?? ROOM_DEFAULTS.air_changes,
       ozone_decay_constant: p.room.ozone_decay_constant ?? ROOM_DEFAULTS.ozone_decay_constant,
+      ...(p.room.ashrae241 ? { ashrae241: p.room.ashrae241 } : {}),
       colormap: p.room.colormap ?? ROOM_DEFAULTS.colormap,
     },
     lamps: p.lamps.map(lampToSessionLamp),
@@ -1524,6 +1525,8 @@ function createProjectStore() {
         if (partial.reflectance_threshold !== undefined) updates.reflectance_threshold = partial.reflectance_threshold;
         if (partial.air_changes !== undefined) updates.air_changes = partial.air_changes;
         if (partial.ozone_decay_constant !== undefined) updates.ozone_decay_constant = partial.ozone_decay_constant;
+        // null clears the inputs on the backend; undefined leaves them alone.
+        if (partial.ashrae241 !== undefined) updates.ashrae241 = partial.ashrae241;
         if (partial.colormap !== undefined) updates.colormap = partial.colormap;
 
         if (Object.keys(updates).length > 0) {
@@ -2162,6 +2165,7 @@ function createProjectStore() {
         reflectance_threshold: d.reflectance_threshold,
         air_changes: response.room.air_changes,
         ozone_decay_constant: response.room.ozone_decay_constant,
+        ashrae241: (response.room.ashrae241 as Ashrae241Inputs | null | undefined) ?? null,
         colormap: response.room.colormap ?? d.colormap,
         useStandardZones: d.useStandardZones,
         showDimensions: d.showDimensions,

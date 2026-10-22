@@ -5,6 +5,9 @@ import type {
   StateHashes
 } from '$lib/types/project';
 import type {
+  Ashrae241Inputs,
+  Ashrae241Result,
+  Ashrae241SpaceTypes,
   GuvStandard,
   ReportRequest,
   ExportRequest,
@@ -1189,6 +1192,8 @@ export interface SessionRoomConfig {
   reflectance_threshold?: number;
   air_changes: number;
   ozone_decay_constant: number;
+  /** Absent = leave unchanged on update; null = clear. */
+  ashrae241?: Ashrae241Inputs | null;
   colormap: string;
 }
 
@@ -1953,6 +1958,28 @@ export async function checkLampsSession(): Promise<CheckLampsResponse> {
     method: 'POST'
   });
   return validateResponse(CheckLampsResponseSchema, data, 'checkLampsSession') as CheckLampsResponse;
+}
+
+/**
+ * ASHRAE 241 verdicts for the session's room; null when the room has no
+ * ASHRAE 241 inputs. Throws ApiError(423) while a calculation holds the session.
+ */
+export async function getAshrae241Result(): Promise<Ashrae241Result | null> {
+  return request<Ashrae241Result | null>('/session/ashrae241');
+}
+
+// Static tables: one fetch per page load, retried after a failure.
+let _ashrae241SpaceTypesPromise: Promise<Ashrae241SpaceTypes> | null = null;
+
+export function getAshrae241SpaceTypes(): Promise<Ashrae241SpaceTypes> {
+  if (!_ashrae241SpaceTypesPromise) {
+    const pending = request<Ashrae241SpaceTypes>('/ashrae241/space-types');
+    _ashrae241SpaceTypesPromise = pending;
+    pending.catch(() => {
+      if (_ashrae241SpaceTypesPromise === pending) _ashrae241SpaceTypesPromise = null;
+    });
+  }
+  return _ashrae241SpaceTypesPromise;
 }
 
 /**

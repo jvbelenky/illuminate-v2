@@ -2,7 +2,7 @@ import type { PhotometricAxis } from '$lib/utils/photometricAxis';
 // Project types - mirrors the .guv file structure and FastAPI schemas
 
 import { DEFAULT_UNITS, fromMeters, isMetric, roundToUnit, type LengthUnit } from '$lib/utils/unitConversion';
-import type { EmitterOffset, GuvStandard, HousingFaceToken, HousingRoll, ZoneLimit } from '$lib/api/contract';
+import type { Ashrae241Inputs, EmitterOffset, GuvStandard, HousingFaceToken, HousingRoll, ZoneLimit } from '$lib/api/contract';
 import type { AdvancedLampUpdate } from '$lib/api/client';
 import { roomVertices, wallIdsFor, surfaceIdsFor, polygonEdgeLengths, pointInPolygon, polygonCentroid, type RoomOutline } from '$lib/utils/roomGeometry';
 
@@ -77,6 +77,8 @@ export interface RoomConfig {
   reflectance_threshold: number;       // default: 0.02
   air_changes: number;
   ozone_decay_constant: number;
+  /** ASHRAE 241 compliance inputs; null/absent = no check configured. */
+  ashrae241?: Ashrae241Inputs | null;
   colormap: string;
   precision: number;
   useStandardZones: boolean;  // Whether to include the 3 standard zones
