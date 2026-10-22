@@ -26,17 +26,22 @@
 	});
 
 	const groups = $derived.by(() => {
-		const byGroup = new Map<string, { item: Ashrae241SpaceType; index: number }[]>();
-		filtered.forEach((item, index) => {
+		const byGroup = new Map<string, Ashrae241SpaceType[]>();
+		for (const item of filtered) {
 			if (!byGroup.has(item.group)) byGroup.set(item.group, []);
-			byGroup.get(item.group)!.push({ item, index });
-		});
-		return [...byGroup.entries()];
+			byGroup.get(item.group)!.push(item);
+		}
+		// Carry the flat display index so keyboard navigation matches what is shown
+		let next = 0;
+		return [...byGroup.entries()].map(([group, items]) => ({
+			group,
+			rows: items.map(item => ({ item, i: next++ })),
+		}));
 	});
 
-	// Flat order follows the grouped order so keyboard navigation matches the display
-	const flat = $derived(groups.flatMap(([, rows]) => rows.map(r => r.item)));
-	const indexOf = (item: Ashrae241SpaceType) => flat.indexOf(item);
+	const flat = $derived(groups.flatMap(g => g.rows.map(r => r.item)));
+
+	const optionId = (i: number) => `${listId}-opt-${i}`;
 
 	function openList(q = '') {
 		query = q;
@@ -109,6 +114,7 @@
 		aria-expanded={open}
 		aria-controls={listId}
 		aria-autocomplete="list"
+		aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
 		autocomplete="off"
 		placeholder="Search or choose…"
 		value={value ?? ''}
@@ -123,11 +129,11 @@
 	</button>
 	{#if open}
 		<div class="list" id={listId} role="listbox" bind:this={listEl}>
-			{#each groups as [group, rows] (group)}
+			{#each groups as { group, rows } (group)}
 				<div class="group-header" role="presentation">{group}</div>
-				{#each rows as { item } (item.name)}
-					{@const i = indexOf(item)}
+				{#each rows as { item, i } (item.name)}
 					<div
+						id={optionId(i)}
 						class="option"
 						class:on={i === active}
 						role="option"

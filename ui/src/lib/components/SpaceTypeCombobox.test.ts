@@ -87,4 +87,25 @@ describe('SpaceTypeCombobox', () => {
     expect(sel).toHaveLength(1);
     expect(sel[0].textContent).toContain('Patient room');
   });
+
+  it('aria-activedescendant follows the highlight', async () => {
+    const { input } = setup();
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    await fireEvent.input(input, { target: { value: 'class' } });
+    const options = screen.getAllByRole('option');
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id);
+    await fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[1].id);
+    expect(options[0].id).not.toBe(options[1].id);
+    await fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+  });
+
+  it('selects an option with the mouse', async () => {
+    const { onselect, input } = setup();
+    await fireEvent.keyDown(input, { key: 'ArrowDown' });
+    const opt = screen.getAllByRole('option').find(o => o.textContent?.includes('Patient room'))!;
+    await fireEvent.mouseDown(opt);
+    expect(onselect).toHaveBeenCalledWith('Patient room');
+  });
 });
