@@ -105,6 +105,21 @@ def test_unknown_space_type_is_client_error(client, initialized_session):
     assert r.status_code == 422 and "Unknown ASHRAE 62.1 space type" in r.json()["detail"]
 
 
+def test_internal_error_is_500_with_generic_detail(client, initialized_session, monkeypatch):
+    _, headers, *_ = initialized_session
+    body = {"ashrae241": {"space_type": "Classrooms (age 9 plus)", "sources": [{"kind": "outdoor_air"}]}}
+    client.patch(f"{API}/session/room", json=body, headers=headers)
+    room = get_room(headers)
+
+    def boom():
+        raise KeyError("internal state")
+
+    monkeypatch.setattr(room, "check_ashrae241", boom)
+    r = client.get(f"{API}/session/ashrae241", headers=headers)
+    assert r.status_code == 500
+    assert r.json()["detail"] == "ASHRAE 241 check failed"
+
+
 def test_result_after_calculating(client, standard_zones_session):
     _, headers = standard_zones_session
     assert client.post(f"{API}/session/calculate", headers=headers).status_code == 200

@@ -51,4 +51,5 @@ def get_ashrae241_result(session: InitializedSessionDep):
         try:
             return session.room.check_ashrae241().to_dict()
         except Exception as e:
-            _log_and_raise("ASHRAE 241 check failed", e, status_code=422)
+            # guv-calcs input errors are plain ValueErrors (422); anything else is a bug
+            _log_and_raise("ASHRAE 241 check failed", e, status_code=422 if type(e) is ValueError else 500)
