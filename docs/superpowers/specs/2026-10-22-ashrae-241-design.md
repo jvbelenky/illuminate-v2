@@ -332,6 +332,17 @@ inputs.
 - **e2e:** example room → choose Classroom → calculate → verdict shown →
   report contains §4b.
 
+## Open item: Std 170 outdoor-air default
+
+v1 requires outdoor air to be entered for the two Std 170 rows. If the user
+supplies the Std 170 values (minimum outdoor ACH and total ACH for the
+general waiting room and the nursing-home resident room, with the edition),
+add an outdoor-air basis `std170_min` holding a per-row outdoor ACH, an amber
+`170 min` chip and an `outdoor_air_170_min` assumption code. That only adds a
+basis value, so it can come before or after v1 without breaking saved files.
+Public sources checked on 2026-10-22 gave only nearby rows (radiology waiting
+2/12, patient room 2/6 in 170-2008), not these two.
+
 ## Changelog
 
 One `[Unreleased]` entry: "ASHRAE 241 compliance check in the zone stats panel
