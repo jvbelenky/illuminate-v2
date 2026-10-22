@@ -247,3 +247,23 @@ def test_241_incomplete_room_renders_without_none():
     assert "Incomplete" in html
     section = html.split("4b</span>ASHRAE 241", 1)[1].split("</section>", 1)[0]
     assert "None" not in section and "nan" not in section.lower()
+
+
+def test_241_ecai_label_names_the_vocalization_factor():
+    from tests.test_report_context import _classroom_room
+    room = _classroom_room()
+    row = lambda html: html.split("Equivalent clean airflow per person", 1)[1].split("</tr>", 1)[0]
+    assert "Table 5-1</td>" in row(render.render_html(_ctx(room)))
+    room.ashrae241.vocalization = True
+    assert "Table 5-1 ×2</td>" in row(render.render_html(_ctx(room)))
+
+
+def test_241_unevaluated_inputs_render_space_type_and_one_line():
+    from tests.test_report_context import _classroom_room
+    room = _classroom_room()
+    room.ashrae241.space_type = "Moon base"
+    html = render.render_html(_ctx(room))
+    section = html.split("4b</span>ASHRAE 241", 1)[1].split("</section>", 1)[0]
+    assert "Moon base" in section and "Inputs could not be evaluated" in section
+    assert "Traceback" not in section and "Unknown" not in section and "None" not in section
+    assert "ASHRAE 241: <b" in html  # summary line still shown

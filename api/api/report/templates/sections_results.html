@@ -74,6 +74,12 @@
 <!-- ───────────── 4b ASHRAE 241 ───────────── -->
 <section class="page">
   <h2><span class="n">4b</span>ASHRAE 241</h2>
+  {% if a.unevaluated %}
+  <table class="kv compact-kv">
+    <tr><th>Space type</th><td>{{ a.space_type }}</td></tr>
+  </table>
+  <p>Inputs could not be evaluated</p>
+  {% else %}
   <div class="status {{ a.verdict_tone }}">
     <div class="status-title">{{ a.verdict }}</div>
     <div class="status-line">
@@ -89,7 +95,7 @@
     <tr><th>Category</th><td>{{ a.category }}</td></tr>
     <tr><th>Occupants</th><td>{% if a.occupants is not none %}{{ a.occupants|num(1) }}{% if a.occupant_density is not none %} · {{ a.occupant_density|num(0) }} {{ a.density_label }}{% endif %} · {{ '62.1 default' if a.occupants_default else 'user' }}{% else %}not set{% endif %}</td></tr>
     <tr><th>Vocalization factor</th><td>×{{ a.vocalization_factor }} · {{ '62.1 default' if a.vocalization_default else 'user' }}</td></tr>
-    <tr><th>Equivalent clean airflow per person</th><td>{{ a.ecai_cfm|num(1) }} cfm · {{ a.ecai_lps|num(1) }} L/s · Table 5-1</td></tr>
+    <tr><th>Equivalent clean airflow per person</th><td>{{ a.ecai_cfm|num(1) }} cfm · {{ a.ecai_lps|num(1) }} L/s · Table 5-1{% if a.vocalization_factor != 1 %} ×{{ a.vocalization_factor }}{% endif %}</td></tr>
     <tr><th>Required (V_ecai)</th><td>{{ a.v_ecai_cfm|num(0) }} cfm · {{ a.v_ecai_lps|num(0) }} L/s</td></tr>
   </table>
 
@@ -108,6 +114,7 @@
   {% if a.assumption_text %}
   <h3>Assumptions</h3>
   <ul class="assumptions">{% for t in a.assumption_text %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% endif %}
   {% endif %}
 </section>
 {% endif %}

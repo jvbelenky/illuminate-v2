@@ -1,6 +1,6 @@
 import pytest
 from api.v1.session_schemas import ReportRequest
-from api.report.context import build_report_context, Versions
+from api.report.context import _occupant_density, build_report_context, Versions
 
 API = "/api/v1"
 
@@ -260,7 +260,16 @@ def test_context_without_inputs_has_no_241(report_session):
 def test_context_survives_inputs_that_cannot_be_checked():
     room = _classroom_room()
     room.ashrae241.space_type = "Moon base"
-    assert _ctx(room).ashrae241 is None
+    a = _ctx(room).ashrae241
+    assert a is not None and a.unevaluated and a.space_type == "Moon base"
+
+
+def test_context_density_per_1000_ft2():
+    from guv_calcs import Room
+    room = Room(x=20.0, y=25.0, z=9.0, units="feet", enable_reflectance=False)
+    density, label = _occupant_density(room, 10.0)
+    assert label == "/ 1000 ft²"
+    assert density == pytest.approx(20.0, rel=1e-9)  # 10 people in 500 ft²
 
 
 def test_context_lists_every_assumption():

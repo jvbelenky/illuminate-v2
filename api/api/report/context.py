@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 import numpy as np
 from guv_calcs import WHOLE_ROOM_FLUENCE, EYE_LIMITS, SKIN_LIMITS
@@ -226,6 +226,7 @@ class Ashrae241Source:
 @dataclass(frozen=True)
 class Ashrae241Report:
     """The room's ASHRAE 241 check, converted for print (flows in both L/s and cfm)."""
+    unevaluated: ClassVar[bool] = False
     space_type: str
     category: str
     ecai_lps: float                # per person, after the vocalization factor
@@ -272,6 +273,13 @@ class Ashrae241Report:
         return {"pass": "Pass", "fail": "Fail"}.get(self.uv_safety_status, "—")
 
 
+@dataclass(frozen=True)
+class Ashrae241Unevaluated:
+    """ASHRAE 241 inputs the check could not evaluate (e.g. a space type no longer in the tables)."""
+    unevaluated: ClassVar[bool] = True
+    space_type: str
+
+
 @dataclass
 class ReportContext:
     meta: ReportMeta
@@ -307,7 +315,7 @@ class ReportContext:
     efficacy_data: Any = field(default=None, repr=False)
     # zone id → how the browser shows its plane plot (contours, levels, title)
     plot_styles: dict[str, PlotStyle] = field(default_factory=dict)
-    ashrae241: Optional[Ashrae241Report] = None
+    ashrae241: Optional[Ashrae241Report | Ashrae241Unevaluated] = None
 
 
 # ----------------------------------------------------------------------------
@@ -665,17 +673,17 @@ def _occupant_density(room, occupants: Optional[float]) -> tuple[Optional[float]
         return None, label
     if metric:
         return occupants / area_m2 * 100, label
-    return occupants / (area_m2 / 0.09290304) * 1000, label
+    return occupants / (area_m2 / to_meters(1.0, "feet") ** 2) * 1000, label
 
 
-def _ashrae241(room) -> Optional[Ashrae241Report]:
-    """The room's ASHRAE 241 check for print, or None without inputs (or if they cannot be checked)."""
+def _ashrae241(room) -> Optional[Ashrae241Report | Ashrae241Unevaluated]:
+    """The room's ASHRAE 241 check for print; None without inputs, a placeholder if they cannot be checked."""
     if room.ashrae241 is None:
         return None
     try:
         r = room.check_ashrae241()
     except ValueError:
-        return None
+        return Ashrae241Unevaluated(space_type=room.ashrae241.space_type)
     ref = room.ashrae241.reference
     v_ecai = _finite(r.v_ecai)
     v_uv = _finite(r.v_uv)

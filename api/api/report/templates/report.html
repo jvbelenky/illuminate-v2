@@ -74,9 +74,13 @@
   {% set a241 = ctx.ashrae241 %}
   {% if a241 %}
   <div class="status-241">
+    {% if a241.unevaluated %}
+    <span>ASHRAE 241: <b class="unknown">Inputs could not be evaluated</b></span>
+    {% else %}
     <span>ASHRAE 241: <b class="{{ a241.verdict_tone }}">{{ a241.verdict }}</b></span>
     {% if a241.margin_lps is not none %}<span>Airflow margin: <b>{{ '%+.0f'|format(a241.margin_cfm) }} cfm · {{ '%+.0f'|format(a241.margin_lps) }} L/s</b></span>{% endif %}
     <span>UV safety: <b>{{ a241.uv_safety_label }}</b></span>
+    {% endif %}
   </div>
   {% endif %}
 
