@@ -1,4 +1,4 @@
-:root { --ink: #1f2328; --muted: #6b7280; --faint: #9ca3af; --rule: #e5e7eb; --accent: #e94560; --ok: #15803d; --ok-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb; }
+:root { --ink: #1f2328; --muted: #6b7280; --faint: #9ca3af; --rule: #e5e7eb; --accent: #e94560; --ok: #15803d; --ok-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb; --fail: #b91c1c; --fail-bg: #fef2f2; }
 html { font-family: "Report Sans", "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: var(--ink); line-height: 1.45; }
 body { margin: 0; }
 h1 { font-size: 26pt; font-weight: 600; line-height: 1.15; margin: 6mm 0 8mm; letter-spacing: -0.01em; string-set: doc-title content(); }
@@ -35,7 +35,9 @@ p { margin: 0 0 3mm; }
 .status { border-radius: 2mm; padding: 3.5mm 4.5mm; margin: 0 0 5mm; break-inside: avoid; }
 .status.ok { background: var(--ok-bg); color: var(--ok); border: 1pt solid #a7f3d0; }
 .status.limited { background: var(--warn-bg); color: var(--warn); border: 1pt solid #fde68a; }
+.status.fail { background: var(--fail-bg); color: var(--fail); border: 1pt solid #fecaca; }
 .status.unknown { background: #f3f4f6; color: var(--muted); border: 1pt solid var(--rule); }
+.status-241 b.fail { color: var(--fail); }
 .status-241 { display: flex; gap: 10mm; margin: -2mm 0 5mm; font-size: 9pt; }
 .status-title { font-size: 12pt; font-weight: 600; }
 .status-line { display: flex; gap: 10mm; margin-top: 1.5mm; font-size: 9pt; color: var(--ink); }

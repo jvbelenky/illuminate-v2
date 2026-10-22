@@ -18,10 +18,12 @@ from typing import Any, Optional
 import numpy as np
 from guv_calcs import WHOLE_ROOM_FLUENCE, EYE_LIMITS, SKIN_LIMITS
 from guv_calcs.ashrae241 import CFM_TO_LPS
+from guv_calcs.units import LengthUnits
 
 from api.v1.safety_helpers import HoursToLimit, hours_to_limit_by_standard
 from api.v1.session_schemas import PlotStyle, ReportRequest, ReportMeta, ReportOptions
 from api.v1.session_helpers import _standard_to_label
+from api.v1.units import to_meters
 from api.v1.lamp_routers import LAMP_DISPLAY_NAMES
 
 # The app's automatic instance names ("Lamp 3"); not a fixture name
@@ -227,7 +229,11 @@ class Ashrae241Report:
     space_type: str
     category: str
     ecai_lps: float                # per person, after the vocalization factor
+    ecai_cfm: float
     vocalization_factor: int
+    vocalization_default: bool     # factor from the space type rather than the user
+    occupant_density: Optional[float]
+    density_label: str             # "/ 1000 ft²" or "/ 100 m²"
     occupants: Optional[float]
     occupants_default: bool        # from the 62.1 default density
     v_ecai_lps: Optional[float]
@@ -256,6 +262,10 @@ class Ashrae241Report:
         if self.airflow_status == "non_compliant":
             return "Does not meet ASHRAE 241"
         return "Not calculated" if self.incomplete_reason == "not_calculated" else "Incomplete"
+
+    @property
+    def verdict_tone(self) -> str:
+        return {"compliant": "ok", "non_compliant": "fail"}.get(self.airflow_status, "unknown")
 
     @property
     def uv_safety_label(self) -> str:
@@ -645,6 +655,19 @@ def _assumption_text(a, organism: str) -> str:
     )
 
 
+def _occupant_density(room, occupants: Optional[float]) -> tuple[Optional[float], str]:
+    """Occupants per 1000 ft² (imperial) or per 100 m² (metric) of floor area, as the UI chip shows."""
+    units = room.dim.units
+    metric = LengthUnits.from_any(units).is_metric
+    label = "/ 100 m²" if metric else "/ 1000 ft²"
+    area_m2 = float(room.dim.polygon.area) * to_meters(1.0, units) ** 2
+    if not occupants or occupants <= 0 or area_m2 <= 0:
+        return None, label
+    if metric:
+        return occupants / area_m2 * 100, label
+    return occupants / (area_m2 / 0.09290304) * 1000, label
+
+
 def _ashrae241(room) -> Optional[Ashrae241Report]:
     """The room's ASHRAE 241 check for print, or None without inputs (or if they cannot be checked)."""
     if room.ashrae241 is None:
@@ -659,10 +682,13 @@ def _ashrae241(room) -> Optional[Ashrae241Report]:
     rng = r.v_uv_ranges.get(ref.organism) if r.v_uv_ranges else None
     rng = tuple(float(x) for x in rng) if rng else None
     margin = _finite(r.margin)
+    occupants = _finite(r.occupants)
+    density, density_label = _occupant_density(room, occupants)
     return Ashrae241Report(
-        space_type=r.space_type, category=r.category, ecai_lps=float(r.ecai),
-        vocalization_factor=int(r.vocalization_factor),
-        occupants=_finite(r.occupants), occupants_default=r.occupants_origin == "default_62_1",
+        space_type=r.space_type, category=r.category, ecai_lps=float(r.ecai), ecai_cfm=float(r.ecai) / CFM_TO_LPS,
+        vocalization_factor=int(r.vocalization_factor), vocalization_default=room.ashrae241.vocalization is None,
+        occupant_density=density, density_label=density_label,
+        occupants=occupants, occupants_default=r.occupants_origin == "default_62_1",
         v_ecai_lps=v_ecai, v_ecai_cfm=_lps_to_cfm(v_ecai),
         sources=[
             Ashrae241Source(

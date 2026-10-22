@@ -226,3 +226,24 @@ def test_html_contains_241_section_only_with_inputs():
     room.ashrae241 = None
     assert "62.1 minimum (assumed)" not in render.render_html(_ctx(room))
     assert "ASHRAE 241" not in render.render_html(_ctx(room))
+
+
+def test_241_requirement_rows_and_fail_style():
+    from tests.test_report_context import _classroom_room
+    html = render.render_html(_ctx(_classroom_room()))
+    for text in ("Vocalization factor", "Table 5-1", "cfm", "/ 100 m²", "Category"):
+        assert text in html
+    assert 'class="status fail"' in html
+
+
+def test_241_incomplete_room_renders_without_none():
+    from tests.test_report_context import _classroom_room
+    room = _classroom_room()
+    room.ashrae241.space_type = "Warehouses"
+    room.ashrae241.occupants = None
+    ctx = _ctx(room)
+    assert ctx.ashrae241 is not None and ctx.ashrae241.airflow_status == "incomplete"
+    html = render.render_html(ctx)
+    assert "Incomplete" in html
+    section = html.split("4b</span>ASHRAE 241", 1)[1].split("</section>", 1)[0]
+    assert "None" not in section and "nan" not in section.lower()
