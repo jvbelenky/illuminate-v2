@@ -1865,6 +1865,33 @@ export interface components {
             /** Lamp Id */
             lamp_id: string;
         };
+        /** AirCleanerSchema */
+        AirCleanerSchema: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "air_cleaner";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** V Acs Lps */
+            v_acs_lps: number;
+        };
+        /** Ashrae241InputsSchema */
+        Ashrae241InputsSchema: {
+            /** Occupants */
+            occupants?: number | null;
+            reference?: components["schemas"]["ReferenceSchema"];
+            /** Sources */
+            sources?: (components["schemas"]["OutdoorAirSchema"] | components["schemas"]["FiltrationSchema"] | components["schemas"]["AirCleanerSchema"] | components["schemas"]["NaturalVentilationSchema"])[];
+            /** Space Type */
+            space_type: string;
+            /** Vocalization */
+            vocalization?: boolean | null;
+        };
         /** Body_analyze_lamp_ies_api_v1_lamps_analyze_ies_post */
         Body_analyze_lamp_ies_api_v1_lamps_analyze_ies_post: {
             /** Ies File */
@@ -2193,6 +2220,23 @@ export interface components {
             R: number;
             /** T */
             T: number;
+        };
+        /** FiltrationSchema */
+        FiltrationSchema: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "filtration";
+            /** Ratings */
+            ratings: (number | "HEPA")[];
+            /** Recirc Flow */
+            recirc_flow: number;
+            /**
+             * Zf
+             * @default 1
+             */
+            zf: number;
         };
         /**
          * GetObjectsResponse
@@ -2651,6 +2695,7 @@ export interface components {
         LoadedRoom: {
             /** Air Changes */
             air_changes: number;
+            ashrae241?: components["schemas"]["Ashrae241InputsSchema"] | null;
             /** Colormap */
             colormap?: string | null;
             /** Enable Reflectance */
@@ -2812,6 +2857,16 @@ export interface components {
                 [key: string]: components["schemas"]["PlaceLampResponse"];
             };
         };
+        /** NaturalVentilationSchema */
+        NaturalVentilationSchema: {
+            /** Flow */
+            flow: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "natural_ventilation";
+        };
         /**
          * NudgeIntoBoundsResponse
          * @description Response from nudge-into-bounds endpoint.
@@ -2897,6 +2952,27 @@ export interface components {
             z_max?: number | null;
             /** Z Min */
             z_min?: number | null;
+        };
+        /** OutdoorAirSchema */
+        OutdoorAirSchema: {
+            /**
+             * Basis
+             * @default std621_min
+             * @enum {string}
+             */
+            basis: "std621_min" | "flow" | "ach";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "outdoor_air";
+            /** Value */
+            value?: number | null;
+            /**
+             * Zf
+             * @default 1
+             */
+            zf: number;
         };
         /**
          * PathogenSummary
@@ -3109,6 +3185,21 @@ export interface components {
         PositionWarningsResponse: {
             /** Warnings */
             warnings: components["schemas"]["PositionWarningItem"][];
+        };
+        /** ReferenceSchema */
+        ReferenceSchema: {
+            /**
+             * Organism
+             * @default Phage MS2
+             * @enum {string}
+             */
+            organism: "Phage MS2" | "Human coronavirus";
+            /**
+             * Statistic
+             * @default median
+             * @enum {string}
+             */
+            statistic: "low" | "median" | "high";
         };
         /**
          * ReflectanceSurfacesResponse
@@ -3767,6 +3858,7 @@ export interface components {
              * @default 1
              */
             air_changes: number;
+            ashrae241?: components["schemas"]["Ashrae241InputsSchema"] | null;
             /**
              * Colormap
              * @description Matplotlib/Plotly colormap name
@@ -3858,6 +3950,7 @@ export interface components {
         SessionRoomUpdate: {
             /** Air Changes */
             air_changes?: number | null;
+            ashrae241?: components["schemas"]["Ashrae241InputsSchema"] | null;
             /**
              * Colormap
              * @description Matplotlib/Plotly colormap name

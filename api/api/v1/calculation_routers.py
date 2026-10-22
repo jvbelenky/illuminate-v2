@@ -24,6 +24,7 @@ from guv_calcs import WHOLE_ROOM_FLUENCE, EYE_LIMITS, SKIN_LIMITS
 from guv_calcs.safety import PhotStandard
 from guv_calcs.project import Project
 from .units import is_supported, DEFAULT_UNITS
+from .ashrae241_schemas import from_inputs
 
 from .schemas import SimulationZoneResult, ZoneLimit
 from .utils import get_theme_colors, serialized_plotting
@@ -682,6 +683,7 @@ def load_session(request: dict, session: SessionCreateDep):
                 air_changes=getattr(session.room, 'air_changes', 1.0),
                 ozone_decay_constant=getattr(session.room, 'ozone_decay_constant', 2.5),
                 colormap=getattr(session.room, 'colormap', None),
+                ashrae241=from_inputs(session.room.ashrae241) if session.room.ashrae241 is not None else None,
             )
 
             logger.info(f"Session loaded: {len(loaded_lamps)} lamps, {len(loaded_zones)} zones")

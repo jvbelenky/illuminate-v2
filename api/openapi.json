@@ -489,6 +489,103 @@
         "title": "AimResponseItem",
         "type": "object"
       },
+      "AirCleanerSchema": {
+        "properties": {
+          "kind": {
+            "const": "air_cleaner",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Label",
+            "type": "string"
+          },
+          "v_acs_lps": {
+            "minimum": 0.0,
+            "title": "V Acs Lps",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "v_acs_lps"
+        ],
+        "title": "AirCleanerSchema",
+        "type": "object"
+      },
+      "Ashrae241InputsSchema": {
+        "properties": {
+          "occupants": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupants"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/ReferenceSchema"
+          },
+          "sources": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "air_cleaner": "#/components/schemas/AirCleanerSchema",
+                  "filtration": "#/components/schemas/FiltrationSchema",
+                  "natural_ventilation": "#/components/schemas/NaturalVentilationSchema",
+                  "outdoor_air": "#/components/schemas/OutdoorAirSchema"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OutdoorAirSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/FiltrationSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/AirCleanerSchema"
+                },
+                {
+                  "$ref": "#/components/schemas/NaturalVentilationSchema"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "title": "Sources",
+            "type": "array"
+          },
+          "space_type": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Space Type",
+            "type": "string"
+          },
+          "vocalization": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vocalization"
+          }
+        },
+        "required": [
+          "space_type"
+        ],
+        "title": "Ashrae241InputsSchema",
+        "type": "object"
+      },
       "Body_analyze_lamp_ies_api_v1_lamps_analyze_ies_post": {
         "properties": {
           "ies_file": {
@@ -1241,6 +1338,52 @@
           "T"
         ],
         "title": "FaceOptics",
+        "type": "object"
+      },
+      "FiltrationSchema": {
+        "properties": {
+          "kind": {
+            "const": "filtration",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ratings": {
+            "items": {
+              "anyOf": [
+                {
+                  "maximum": 16.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                {
+                  "const": "HEPA",
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Ratings",
+            "type": "array"
+          },
+          "recirc_flow": {
+            "minimum": 0.0,
+            "title": "Recirc Flow",
+            "type": "number"
+          },
+          "zf": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Zf",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "ratings",
+          "recirc_flow"
+        ],
+        "title": "FiltrationSchema",
         "type": "object"
       },
       "GetObjectsResponse": {
@@ -2319,6 +2462,16 @@
             "title": "Air Changes",
             "type": "number"
           },
+          "ashrae241": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ashrae241InputsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "colormap": {
             "anyOf": [
               {
@@ -2988,6 +3141,26 @@
         "title": "MassPlaceResponse",
         "type": "object"
       },
+      "NaturalVentilationSchema": {
+        "properties": {
+          "flow": {
+            "minimum": 0.0,
+            "title": "Flow",
+            "type": "number"
+          },
+          "kind": {
+            "const": "natural_ventilation",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "flow"
+        ],
+        "title": "NaturalVentilationSchema",
+        "type": "object"
+      },
       "NudgeIntoBoundsResponse": {
         "description": "Response from nudge-into-bounds endpoint.",
         "properties": {
@@ -3264,6 +3437,49 @@
           "type"
         ],
         "title": "NudgedZonePosition",
+        "type": "object"
+      },
+      "OutdoorAirSchema": {
+        "properties": {
+          "basis": {
+            "default": "std621_min",
+            "enum": [
+              "std621_min",
+              "flow",
+              "ach"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "kind": {
+            "const": "outdoor_air",
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "zf": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Zf",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "OutdoorAirSchema",
         "type": "object"
       },
       "PathogenSummary": {
@@ -3720,6 +3936,31 @@
           "warnings"
         ],
         "title": "PositionWarningsResponse",
+        "type": "object"
+      },
+      "ReferenceSchema": {
+        "properties": {
+          "organism": {
+            "default": "Phage MS2",
+            "enum": [
+              "Phage MS2",
+              "Human coronavirus"
+            ],
+            "title": "Organism",
+            "type": "string"
+          },
+          "statistic": {
+            "default": "median",
+            "enum": [
+              "low",
+              "median",
+              "high"
+            ],
+            "title": "Statistic",
+            "type": "string"
+          }
+        },
+        "title": "ReferenceSchema",
         "type": "object"
       },
       "ReflectanceSurfacesResponse": {
@@ -5421,6 +5662,16 @@
             "title": "Air Changes",
             "type": "number"
           },
+          "ashrae241": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ashrae241InputsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "colormap": {
             "default": "plasma",
             "description": "Matplotlib/Plotly colormap name",
@@ -5628,6 +5879,16 @@
               }
             ],
             "title": "Air Changes"
+          },
+          "ashrae241": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ashrae241InputsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "colormap": {
             "anyOf": [

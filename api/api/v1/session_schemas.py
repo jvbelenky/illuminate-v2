@@ -7,6 +7,7 @@ from typing import Optional, Dict, Literal, Any, List, Tuple
 from .schemas import SurfaceReflectances, SimulationZoneResult
 from .defaults import OZONE_DECAY_CONSTANT as _OZONE_DECAY_CONSTANT
 from .units import LengthUnit, DEFAULT_UNITS, check_room_extents
+from .ashrae241_schemas import Ashrae241InputsSchema
 
 
 # ============================================================
@@ -71,6 +72,7 @@ class SessionRoomConfig(BaseModel):
     reflectance_threshold: Optional[float] = Field(default=None, ge=0, le=1)
     air_changes: float = Field(default=1.0, ge=0)
     ozone_decay_constant: float = Field(default=_OZONE_DECAY_CONSTANT, ge=0)
+    ashrae241: Optional[Ashrae241InputsSchema] = None
     colormap: str = Field(default="plasma", description="Matplotlib/Plotly colormap name")
 
 
@@ -352,6 +354,7 @@ class SessionRoomUpdate(BaseModel):
     reflectance_threshold: Optional[float] = Field(default=None, ge=0, le=1)
     air_changes: Optional[float] = Field(default=None, ge=0)
     ozone_decay_constant: Optional[float] = Field(default=None, ge=0)
+    ashrae241: Optional[Ashrae241InputsSchema] = None
 
 
 class SessionLampUpdate(BaseModel):
@@ -994,6 +997,7 @@ class LoadedRoom(BaseModel):
     air_changes: float
     ozone_decay_constant: float
     colormap: Optional[str] = None
+    ashrae241: Optional[Ashrae241InputsSchema] = None
 
 
 class LoadSessionResponse(BaseModel):

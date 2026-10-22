@@ -10,7 +10,7 @@ dependencies = [
     "pydantic>=2.0.0,<3.0.0",
     "python-multipart>=0.0.6,<1.0.0",
     # Pinned by commit; bump with `make bump-guv-calcs` (see scripts/guv-calcs.sh)
-    "guv-calcs @ git+https://github.com/jvbelenky/guv-calcs@202396c2c8dd4561adbd683f60b836dd38eac545",
+    "guv-calcs @ git+https://github.com/jvbelenky/guv-calcs@f1074774ae150042d06caca7fc38f02d0f4013c6",
     "jinja2>=3.1,<4",
     "weasyprint>=62,<70",
 ]

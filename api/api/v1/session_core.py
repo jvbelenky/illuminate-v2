@@ -48,6 +48,7 @@ from .session_schemas import (
 )
 from guv_calcs.performance import BYTES_PER_FORM_FACTOR_ENTRY, REFLECTANCE_OVERHEAD
 from .units import check_room_extents
+from .ashrae241_schemas import to_inputs
 
 from .resource_limits import (
     estimate_session_cost,
@@ -148,6 +149,8 @@ def init_session(request: SessionInitRequest, session: SessionCreateDep):
             else:
                 room_kwargs["x"] = request.room.x
                 room_kwargs["y"] = request.room.y
+            if request.room.ashrae241 is not None:
+                room_kwargs["ashrae241"] = to_inputs(request.room.ashrae241)
             project.create_room(**room_kwargs)
             session.project = project
 
@@ -459,6 +462,10 @@ def update_session_room(updates: SessionRoomUpdate, session: InitializedSessionD
                 session.room.air_changes = updates.air_changes
             if updates.ozone_decay_constant is not None:
                 session.room.ozone_decay_constant = updates.ozone_decay_constant
+            if "ashrae241" in updates.model_fields_set:
+                session.room.ashrae241 = (
+                    to_inputs(updates.ashrae241) if updates.ashrae241 is not None else None
+                )
 
             logger.debug(f"Updated room: {updates.model_dump(exclude_none=True)}")
             return RoomUpdateResponse(
