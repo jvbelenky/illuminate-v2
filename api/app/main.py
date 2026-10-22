@@ -18,6 +18,7 @@ from api.v1.utility_routers import utility_router
 from api.v1.lamp_routers import lamp_router
 from api.v1.efficacy_routers import router as efficacy_router
 from api.v1.session_routers import router as session_router
+from api.v1.ashrae241_routers import static_router as ashrae241_static_router
 from api.v1.session_manager import init_session_manager, get_session_manager
 from api.v1.body_limit import BodySizeLimitMiddleware
 
@@ -166,6 +167,7 @@ api.include_router(utility_router, tags=["Utility"])
 api.include_router(lamp_router, tags=["Lamps"])
 api.include_router(efficacy_router, tags=["Efficacy"])
 api.include_router(session_router, tags=["Session"])
+api.include_router(ashrae241_static_router, tags=["ASHRAE 241"])
 
 # === Mounting API Router ===
 app.include_router(api)

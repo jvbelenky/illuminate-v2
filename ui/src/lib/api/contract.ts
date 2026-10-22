@@ -154,3 +154,34 @@ export type ExportRequest = components['schemas']['ExportRequest'];
  * the limit at each point.
  */
 export type ZoneLimit = components['schemas']['ZoneLimit'];
+
+/**
+ * A room's ASHRAE 241 compliance inputs (`room.ashrae241` on init, load and
+ * `PATCH /session/room`): space type, occupants, vocalization, clean-air
+ * sources and the UV reference organism.
+ */
+export type Ashrae241Inputs = components['schemas']['Ashrae241InputsSchema'];
+
+/**
+ * One clean-air source in `Ashrae241Inputs.sources`, a union discriminated by
+ * `kind` (outdoor air, filtration, air cleaner, natural ventilation).
+ */
+export type CleanAirSource = NonNullable<Ashrae241Inputs['sources']>[number];
+
+/**
+ * ASHRAE 241 airflow and UV-safety verdicts for the room
+ * (`GET /session/ashrae241`, null when the room has no inputs). Flows in L/s.
+ */
+export type Ashrae241Result = components['schemas']['Ashrae241ResultResponse'];
+
+/**
+ * Static space-type and ECAi category tables (`GET /ashrae241/space-types`),
+ * in table order.
+ */
+export type Ashrae241SpaceTypes = components['schemas']['SpaceTypesResponse'];
+
+/** One ASHRAE 62.1 / Std 170 space type from `Ashrae241SpaceTypes`. */
+export type Ashrae241SpaceType = components['schemas']['SpaceTypeOut'];
+
+/** One ECAi category from `Ashrae241SpaceTypes`. */
+export type Ashrae241Category = components['schemas']['CategoryOut'];

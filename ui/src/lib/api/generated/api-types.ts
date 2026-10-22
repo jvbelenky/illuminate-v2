@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/ashrae241/space-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Space Types
+         * @description ASHRAE 62.1 / Std 170 space types and their ECAi categories, in table order.
+         */
+        get: operations["get_space_types_api_v1_ashrae241_space_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/efficacy/categories": {
         parameters: {
             query?: never;
@@ -447,6 +467,26 @@ export interface paths {
          * @description Returns 200 when critical dependencies are available. Use to gate production traffic during deploys and restarts.
          */
         get: operations["ready_api_v1_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/ashrae241": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ashrae241 Result
+         * @description ASHRAE 241 verdicts for the room, or null if it has no ASHRAE 241 inputs.
+         */
+        get: operations["get_ashrae241_result_api_v1_session_ashrae241_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1892,6 +1932,66 @@ export interface components {
             /** Vocalization */
             vocalization?: boolean | null;
         };
+        /**
+         * Ashrae241ResultResponse
+         * @description Mirrors guv_calcs Ashrae241Result.to_dict(); flows in L/s, eACH in 1/h.
+         */
+        Ashrae241ResultResponse: {
+            /**
+             * Airflow Status
+             * @enum {string}
+             */
+            airflow_status: "compliant" | "non_compliant" | "incomplete";
+            /** Assumptions */
+            assumptions: components["schemas"]["AssumptionOut"][];
+            /** Category */
+            category: string;
+            /** Ecai */
+            ecai: number;
+            /** Incomplete Reason */
+            incomplete_reason?: ("not_calculated" | "occupants_required" | "missing_kdata") | null;
+            /** Margin */
+            margin?: number | null;
+            /** Occupants */
+            occupants?: number | null;
+            /**
+             * Occupants Origin
+             * @enum {string}
+             */
+            occupants_origin: "default_62_1" | "user";
+            /** Required Each Uv */
+            required_each_uv?: number | null;
+            /** Sources */
+            sources: components["schemas"]["SourceResultOut"][];
+            /** Space Type */
+            space_type: string;
+            /**
+             * Uv Safety Status
+             * @enum {string}
+             */
+            uv_safety_status: "pass" | "fail" | "not_calculated";
+            /** V Ecai */
+            v_ecai?: number | null;
+            /** V Supplied */
+            v_supplied: number;
+            /** V Uv */
+            v_uv?: number | null;
+            /** V Uv Ranges */
+            v_uv_ranges?: {
+                [key: string]: number[];
+            } | null;
+            /** Vocalization Factor */
+            vocalization_factor: number;
+        };
+        /** AssumptionOut */
+        AssumptionOut: {
+            /** Code */
+            code: string;
+            /** Params */
+            params?: {
+                [key: string]: number | string;
+            };
+        };
         /** Body_analyze_lamp_ies_api_v1_lamps_analyze_ies_post */
         Body_analyze_lamp_ies_api_v1_lamps_analyze_ies_post: {
             /** Ies File */
@@ -1973,6 +2073,15 @@ export interface components {
             reflectance_passes: number;
             /** Time Percent */
             time_percent: number;
+        };
+        /** CategoryOut */
+        CategoryOut: {
+            /** Ecai Cfm */
+            ecai_cfm: number;
+            /** Group */
+            group: string;
+            /** Name */
+            name: string;
         };
         /**
          * CheckLampsResponse
@@ -4581,6 +4690,46 @@ export interface components {
             /** Zone Type */
             zone_type: string;
         };
+        /** SourceResultOut */
+        SourceResultOut: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "default_62_1" | "user";
+            /** V Acs */
+            v_acs: number;
+        };
+        /** SpaceTypeOut */
+        SpaceTypeOut: {
+            /** Category */
+            category: string;
+            /** Density Per 1000Ft2 */
+            density_per_1000ft2?: number | null;
+            /** Group */
+            group: string;
+            /** Name */
+            name: string;
+            /** Ra Cfm Ft2 */
+            ra_cfm_ft2?: number | null;
+            /** Rp Cfm */
+            rp_cfm?: number | null;
+            /** Std170 */
+            std170: boolean;
+            /** Vocalization */
+            vocalization: boolean;
+        };
+        /** SpaceTypesResponse */
+        SpaceTypesResponse: {
+            /** Categories */
+            categories: components["schemas"]["CategoryOut"][];
+            /** Space Types */
+            space_types: components["schemas"]["SpaceTypeOut"][];
+        };
         /**
          * StateHashesResponse
          * @description Hashed state from room.get_calc_state() and room.get_update_state().
@@ -4702,6 +4851,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_space_types_api_v1_ashrae241_space_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceTypesResponse"];
+                };
+            };
+        };
+    };
     get_categories_api_v1_efficacy_categories_get: {
         parameters: {
             query?: never;
@@ -5352,6 +5521,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_ashrae241_result_api_v1_session_ashrae241_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "X-Session-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ashrae241ResultResponse"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

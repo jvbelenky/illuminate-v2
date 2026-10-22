@@ -18,6 +18,7 @@ from .zone_session_routers import router as zone_router
 from .object_session_routers import router as object_router
 from .calculation_routers import router as calc_router
 from .report_routers import router as report_router
+from .ashrae241_routers import session_router as ashrae241_router
 
 router = APIRouter(prefix="/session", tags=["Session"])
 router.include_router(core_router)
@@ -26,3 +27,4 @@ router.include_router(zone_router)
 router.include_router(object_router)
 router.include_router(calc_router)
 router.include_router(report_router)
+router.include_router(ashrae241_router)

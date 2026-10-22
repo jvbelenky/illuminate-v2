@@ -586,6 +586,200 @@
         "title": "Ashrae241InputsSchema",
         "type": "object"
       },
+      "Ashrae241ResultResponse": {
+        "description": "Mirrors guv_calcs Ashrae241Result.to_dict(); flows in L/s, eACH in 1/h.",
+        "properties": {
+          "airflow_status": {
+            "enum": [
+              "compliant",
+              "non_compliant",
+              "incomplete"
+            ],
+            "title": "Airflow Status",
+            "type": "string"
+          },
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/AssumptionOut"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "ecai": {
+            "title": "Ecai",
+            "type": "number"
+          },
+          "incomplete_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_calculated",
+                  "occupants_required",
+                  "missing_kdata"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incomplete Reason"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "occupants": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupants"
+          },
+          "occupants_origin": {
+            "enum": [
+              "default_62_1",
+              "user"
+            ],
+            "title": "Occupants Origin",
+            "type": "string"
+          },
+          "required_each_uv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Each Uv"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceResultOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "space_type": {
+            "title": "Space Type",
+            "type": "string"
+          },
+          "uv_safety_status": {
+            "enum": [
+              "pass",
+              "fail",
+              "not_calculated"
+            ],
+            "title": "Uv Safety Status",
+            "type": "string"
+          },
+          "v_ecai": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Ecai"
+          },
+          "v_supplied": {
+            "title": "V Supplied",
+            "type": "number"
+          },
+          "v_uv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Uv"
+          },
+          "v_uv_ranges": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Uv Ranges"
+          },
+          "vocalization_factor": {
+            "title": "Vocalization Factor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "space_type",
+          "category",
+          "ecai",
+          "vocalization_factor",
+          "occupants_origin",
+          "sources",
+          "v_supplied",
+          "airflow_status",
+          "uv_safety_status",
+          "assumptions"
+        ],
+        "title": "Ashrae241ResultResponse",
+        "type": "object"
+      },
+      "AssumptionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "AssumptionOut",
+        "type": "object"
+      },
       "Body_analyze_lamp_ies_api_v1_lamps_analyze_ies_post": {
         "properties": {
           "ies_file": {
@@ -816,6 +1010,29 @@
           "time_percent"
         ],
         "title": "CalculationEstimateResponse",
+        "type": "object"
+      },
+      "CategoryOut": {
+        "properties": {
+          "ecai_cfm": {
+            "title": "Ecai Cfm",
+            "type": "number"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "name",
+          "ecai_cfm"
+        ],
+        "title": "CategoryOut",
         "type": "object"
       },
       "CheckLampsResponse": {
@@ -8441,6 +8658,128 @@
         "title": "SimulationZoneResult",
         "type": "object"
       },
+      "SourceResultOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "default_62_1",
+              "user"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "v_acs": {
+            "title": "V Acs",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "v_acs",
+          "origin"
+        ],
+        "title": "SourceResultOut",
+        "type": "object"
+      },
+      "SpaceTypeOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "density_per_1000ft2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density Per 1000Ft2"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ra_cfm_ft2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ra Cfm Ft2"
+          },
+          "rp_cfm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rp Cfm"
+          },
+          "std170": {
+            "title": "Std170",
+            "type": "boolean"
+          },
+          "vocalization": {
+            "title": "Vocalization",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group",
+          "name",
+          "category",
+          "vocalization",
+          "std170"
+        ],
+        "title": "SpaceTypeOut",
+        "type": "object"
+      },
+      "SpaceTypesResponse": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "space_types": {
+            "items": {
+              "$ref": "#/components/schemas/SpaceTypeOut"
+            },
+            "title": "Space Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories",
+          "space_types"
+        ],
+        "title": "SpaceTypesResponse",
+        "type": "object"
+      },
       "StateHashesResponse": {
         "description": "Hashed state from room.get_calc_state() and room.get_update_state().",
         "properties": {
@@ -8673,6 +9012,28 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ashrae241/space-types": {
+      "get": {
+        "description": "ASHRAE 62.1 / Std 170 space types and their ECAi categories, in table order.",
+        "operationId": "get_space_types_api_v1_ashrae241_space_types_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceTypesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Space Types",
+        "tags": [
+          "ASHRAE 241"
+        ]
+      }
+    },
     "/api/v1/efficacy/categories": {
       "get": {
         "description": "Get available organism categories from the efficacy database",
@@ -9597,6 +9958,81 @@
         "summary": "Readiness probe",
         "tags": [
           "Utility"
+        ]
+      }
+    },
+    "/api/v1/session/ashrae241": {
+      "get": {
+        "description": "ASHRAE 241 verdicts for the room, or null if it has no ASHRAE 241 inputs.",
+        "operationId": "get_ashrae241_result_api_v1_session_ashrae241_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Ashrae241ResultResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Ashrae241 Result Api V1 Session Ashrae241 Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Ashrae241 Result",
+        "tags": [
+          "Session",
+          "Session"
         ]
       }
     },
