@@ -28,6 +28,9 @@
 	import ValidatedNumberInput from './ValidatedNumberInput.svelte';
 	import PathogenSummary from './PathogenSummary.svelte';
 	import OccupancyBanner from './OccupancyBanner.svelte';
+	import Ashrae241Section from './Ashrae241Section.svelte';
+	import Ashrae241Verdict from './Ashrae241Verdict.svelte';
+	import { ashrae241Result } from '$lib/stores/ashrae241';
 	import { roomVolumeM3 } from '$lib/utils/unitConversion';
 	import { irradianceFromDose, speciesWithDataAt, fractionOfLimit, hoursFromFraction, doseAtLimit, type TlvFraction } from '$lib/utils/resultsSummary';
 
@@ -47,8 +50,8 @@
 	let editingDoseTimeZoneId = $state<string | null>(null);
 
 	// The sections below the Summary start folded; the Summary carries the headline numbers.
-	let sectionOpen = $state({ safety: false, pathogens: false, ozone: false });
-	function toggleSection(key: 'safety' | 'pathogens' | 'ozone') {
+	let sectionOpen = $state({ safety: false, pathogens: false, ozone: false, ashrae241: false });
+	function toggleSection(key: 'safety' | 'pathogens' | 'ozone' | 'ashrae241') {
 		sectionOpen = { ...sectionOpen, [key]: !sectionOpen[key] };
 	}
 
@@ -600,6 +603,9 @@ values: result.values as number[][][],
 				<p class="next-hint-title">{$nextStep.title}</p>
 			</div>
 		</div>
+
+		<!-- ASHRAE 241: the requirement is known before calculating -->
+		<Ashrae241Section open={sectionOpen.ashrae241} ontoggle={() => toggleSection('ashrae241')} stale={false} />
 	{:else}
 		<!-- Custom Calculation Zones Section (fluence-dependent) -->
 		{#if customZones.length > 0}
@@ -721,6 +727,13 @@ values: result.values as number[][][],
 					{#if safetyResultsStale}<div class="stale-overlay"></div>{/if}
 					<OccupancyBanner acgih={acgihExposure} icnirp={icnirpExposure} />
 				</div>
+
+				{#if $room.ashrae241 && $ashrae241Result}
+					<div class="stale-wrapper">
+						{#if fluenceResultsStale}<div class="stale-overlay"></div>{/if}
+						<Ashrae241Verdict result={$ashrae241Result} units={$userSettings.units} compact />
+					</div>
+				{/if}
 
 				<button class="export-btn report-btn" onclick={onOpenReport ?? generateReport} disabled={isGeneratingReport}>
 					{isGeneratingReport ? 'Generating...' : 'Generate Report'}
@@ -989,6 +1002,9 @@ values: result.values as number[][][],
 				{/if}
 			</section>
 		{/if}
+
+		<!-- ASHRAE 241 Section (fluence-dependent verdict) -->
+		<Ashrae241Section open={sectionOpen.ashrae241} ontoggle={() => toggleSection('ashrae241')} stale={fluenceResultsStale} />
 
 		<!-- Ozone Generation Section (222nm only, fluence-dependent) -->
 		{#if hasAny222nmLamps && fluence222}
