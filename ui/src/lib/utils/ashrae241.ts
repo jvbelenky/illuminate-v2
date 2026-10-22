@@ -4,7 +4,7 @@
  * number formatting. Flows are stored in L/s and shown in the airflow unit.
  */
 import type { Ashrae241Inputs, Ashrae241Result, Ashrae241SpaceType, CleanAirSource } from '$lib/api/contract';
-import { lpsTo, type AirflowUnit } from './unitConversion';
+import { LPS_PER_CFM, lpsTo, type AirflowUnit } from './unitConversion';
 
 export type Organism = NonNullable<Ashrae241Inputs['reference']>['organism'];
 export type Statistic = NonNullable<Ashrae241Inputs['reference']>['statistic'];
@@ -48,6 +48,20 @@ export function newSource(kind: SourceKind, spaceType: Ashrae241SpaceType | null
     case 'natural_ventilation':
       return { kind, flow: 0 };
   }
+}
+
+/**
+ * The Std 62.1 minimum outdoor air in L/s before the zone fraction
+ * (Rp·P + Ra·A), counting area only without occupants; null where the row has none.
+ */
+export function std621MinLps(
+  spaceType: Ashrae241SpaceType | null,
+  occupants: number | null,
+  areaFt2: number,
+): number | null {
+  if (spaceType?.rp_cfm == null || spaceType.ra_cfm_ft2 == null) return null;
+  const p = occupants != null && occupants > 0 ? occupants : 0;
+  return (spaceType.rp_cfm * p + spaceType.ra_cfm_ft2 * areaFt2) * LPS_PER_CFM;
 }
 
 /** Mirrors guv-calcs `Ashrae241Inputs.default(space_type)`. */

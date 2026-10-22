@@ -114,12 +114,19 @@
 	{#if open}
 		<div class="field">
 			<label class="lbl" for="a241-space-type">Space type (ASHRAE 62.1 Category)</label>
-			<SpaceTypeCombobox
-				id="a241-space-type"
-				value={inputs?.space_type ?? null}
-				spaceTypes={tables?.space_types ?? []}
-				onselect={selectSpaceType}
-			/>
+			<div class="st-row">
+				<SpaceTypeCombobox
+					id="a241-space-type"
+					value={inputs?.space_type ?? null}
+					spaceTypes={tables?.space_types ?? []}
+					onselect={selectSpaceType}
+				/>
+				<span class="x-slot">
+					{#if inputs}
+						<button type="button" class="x" aria-label="Remove ASHRAE 241 inputs" onclick={() => project.updateRoom({ ashrae241: null })}>✕</button>
+					{/if}
+				</span>
+			</div>
 		</div>
 		<div class="chip-line"><span class="chip">{ecaiLabel}</span></div>
 
@@ -168,11 +175,15 @@
 				</div>
 			</div>
 
-			<Ashrae241Sources {result} {units} {spaceType} {volumeM3} {uvColor} />
+			<Ashrae241Sources {result} {units} {spaceType} {volumeM3} occupants={occupants ?? null} {areaFt2} {uvColor} />
 
 			{#if result}
-				<Ashrae241Verdict {result} {units} organism={inputs.reference?.organism ?? DEFAULT_REFERENCE.organism} {uvColor} />
-			{:else if $ashrae241Error}
+				<div class="stale-wrapper" data-testid="a241-verdict">
+					{#if $ashrae241Error}<div class="stale-overlay"></div>{/if}
+					<Ashrae241Verdict {result} {units} organism={inputs.reference?.organism ?? DEFAULT_REFERENCE.organism} {uvColor} />
+				</div>
+			{/if}
+			{#if $ashrae241Error}
 				<div class="chip-line"><span class="chip bad" title={$ashrae241Error}>Error</span></div>
 			{/if}
 		{/if}
@@ -244,6 +255,33 @@
 		color: var(--color-text-muted);
 		min-width: 0;
 		overflow-wrap: break-word;
+	}
+
+	/* combobox | remove: the ✕ column is reserved so the field never resizes */
+	.st-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 16px;
+		gap: 6px;
+		align-items: center;
+	}
+
+	.x-slot {
+		display: flex;
+		justify-content: center;
+	}
+
+	.x {
+		background: none;
+		border: 0;
+		padding: 0;
+		color: var(--color-text-muted);
+		cursor: pointer;
+		font-size: 12px;
+		line-height: 1;
+	}
+
+	.x:hover {
+		color: var(--color-text);
 	}
 
 	.chip-line {

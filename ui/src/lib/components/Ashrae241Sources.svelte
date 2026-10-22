@@ -11,12 +11,12 @@
 		SOURCE_KINDS,
 		SOURCE_LABELS,
 		STATISTICS,
-		defaultOutdoorAir,
 		filterPr,
 		formatFlow,
 		formatNumber,
 		newSource,
 		parseRating,
+		std621MinLps,
 		ratingOption,
 		type Organism,
 		type SourceKind,
@@ -28,10 +28,13 @@
 		units: LengthUnit;
 		spaceType: Ashrae241SpaceType | null;
 		volumeM3: number;
+		/** Occupants the section uses (the user's count or the 62.1 default). */
+		occupants: number | null;
+		areaFt2: number;
 		uvColor?: string;
 	}
 
-	let { result, units, spaceType, volumeM3, uvColor }: Props = $props();
+	let { result, units, spaceType, volumeM3, occupants, areaFt2, uvColor }: Props = $props();
 
 	// UI-only state: which source row is open, whether the organism menu is open
 	let expanded = $state<number | null>(null);
@@ -95,6 +98,15 @@
 		return Number.isFinite(v) && v >= 0 ? v : null;
 	}
 
+	/** Like `num`, but an empty field reads as 0. */
+	function numOrZero(e: Event): number | null {
+		return (e.currentTarget as HTMLInputElement).value.trim() === '' ? 0 : num(e);
+	}
+
+	function isEmpty(e: Event): boolean {
+		return (e.currentTarget as HTMLInputElement).value.trim() === '';
+	}
+
 	/** Display number: one decimal at most, no trailing zero. */
 	function short(x: number): string {
 		return String(Math.round(x * 10) / 10);
@@ -112,7 +124,7 @@
 		if (s.basis === 'flow') return s.value ?? null;
 		if (s.basis === 'ach') return ((s.value ?? $room.air_changes ?? 0) * volumeM3) / 3.6;
 		const v = resultSources?.[i]?.v_acs;
-		return v == null ? null : v / (s.zf || 1);
+		return v == null ? std621MinLps(spaceType, occupants, areaFt2) : v / (s.zf || 1);
 	}
 
 	function oaDisplay(s: OutdoorAir, i: number): string {
@@ -123,23 +135,25 @@
 	}
 
 	function setOaValue(i: number, s: OutdoorAir, e: Event) {
-		const v = num(e);
-		if (v == null) {
-			if (hasMinimum) patchSource(i, defaultOutdoorAir());
+		if (isEmpty(e) && hasMinimum) {
+			patchSource(i, { basis: 'std621_min', value: null });
 			return;
 		}
+		const v = numOrZero(e);
+		if (v == null) return;
 		if (oaUnit(s) === 'ach') patchSource(i, { basis: 'ach', value: v });
 		else patchSource(i, { basis: 'flow', value: toLps(v, unit) });
 	}
 
 	function setOaUnit(i: number, s: OutdoorAir, e: Event) {
 		const next = (e.currentTarget as HTMLSelectElement).value;
-		const lps = oaLps(s, i) ?? 0;
+		const lps = oaLps(s, i);
 		if (next === 'ach') {
-			const ach = volumeM3 > 0 ? Math.round(((lps * 3.6) / volumeM3) * 100) / 100 : 0;
+			// Without a flow to convert, ACH follows the room's air changes
+			const ach = lps != null && volumeM3 > 0 ? Math.round(((lps * 3.6) / volumeM3) * 100) / 100 : null;
 			patchSource(i, { basis: 'ach', value: ach });
 		} else if (s.basis === 'ach') {
-			patchSource(i, { basis: 'flow', value: lps });
+			patchSource(i, { basis: 'flow', value: lps ?? 0 });
 		}
 	}
 
@@ -227,7 +241,7 @@
 						/>
 						<span class="rs">
 							{#if hasMinimum && s.basis !== 'std621_min'}
-								<button type="button" class="reset" title="Reset" aria-label="Reset outdoor air" onclick={() => patchSource(i, defaultOutdoorAir())}>↺</button>
+								<button type="button" class="reset" title="Reset" aria-label="Reset outdoor air" onclick={() => patchSource(i, { basis: 'std621_min', value: null })}>↺</button>
 							{/if}
 						</span>
 						<select aria-label="Outdoor air unit" value={oaUnit(s)} onchange={(e) => setOaUnit(i, s, e)}>
@@ -235,6 +249,20 @@
 							<option value="ach">ACH</option>
 						</select>
 						<span class="slot">{#if s.basis === 'std621_min'}<span class="chip warn">62.1 min</span>{/if}</span>
+						<span class="lbl">Zone fraction</span>
+						<input
+							class="num"
+							type="number"
+							min="0.05"
+							max="1"
+							step="0.05"
+							aria-label="Outdoor air zone fraction"
+							value={s.zf}
+							onchange={(e) => { const v = num(e); if (v != null && v > 0 && v <= 1) patchSource(i, { zf: v }); }}
+						/>
+						<span class="rs"></span>
+						<span></span>
+						<span class="slot"></span>
 					{:else if s.kind === 'filtration'}
 						{#each s.ratings as r, k (k)}
 							<span class="lbl">MERV</span>
@@ -260,7 +288,7 @@
 							step="1"
 							aria-label="Recirculated flow"
 							value={short(lpsTo(s.recirc_flow, unit))}
-							onchange={(e) => { const v = num(e); if (v != null) patchSource(i, { recirc_flow: toLps(v, unit) }); }}
+							onchange={(e) => { const v = numOrZero(e); if (v != null) patchSource(i, { recirc_flow: toLps(v, unit) }); }}
 						/>
 						<span class="rs"></span>
 						<span class="unit">{unit}</span>
@@ -297,7 +325,7 @@
 							step="1"
 							aria-label="Air cleaner clean airflow"
 							value={short(lpsTo(s.v_acs_lps, unit))}
-							onchange={(e) => { const v = num(e); if (v != null) patchSource(i, { v_acs_lps: toLps(v, unit) }); }}
+							onchange={(e) => { const v = numOrZero(e); if (v != null) patchSource(i, { v_acs_lps: toLps(v, unit) }); }}
 						/>
 						<span class="rs"></span>
 						<span class="unit">{unit}</span>
@@ -311,7 +339,7 @@
 							step="1"
 							aria-label="Natural vent flow"
 							value={short(lpsTo(s.flow, unit))}
-							onchange={(e) => { const v = num(e); if (v != null) patchSource(i, { flow: toLps(v, unit) }); }}
+							onchange={(e) => { const v = numOrZero(e); if (v != null) patchSource(i, { flow: toLps(v, unit) }); }}
 						/>
 						<span class="rs"></span>
 						<span class="unit">{unit}</span>
