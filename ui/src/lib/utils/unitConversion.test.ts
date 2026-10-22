@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+  airflowUnit,
+  toLps,
+  lpsTo,
+  floorAreaDensityLabel,
+  densityPer,
   LENGTH_UNITS,
   UNIT_INFO,
   DEFAULT_UNITS,
@@ -217,5 +222,28 @@ describe('unitConversion', () => {
       // 18 m² footprint (not the 24 m² bounding box) × 2.5 m
       expect(roomVolumeM3({ x: 6, y: 4, z: 2.5, shape: 'polygon', vertices: lShape }, 'meters')).toBe(45);
     });
+  });
+});
+
+describe('airflow units', () => {
+  it('uses cfm for imperial and L/s for metric length units', () => {
+    expect(airflowUnit('feet')).toBe('cfm');
+    expect(airflowUnit('inches')).toBe('cfm');
+    expect(airflowUnit('millimeters')).toBe('L/s');
+    expect(airflowUnit('meters')).toBe('L/s');
+  });
+
+  it('converts between cfm and L/s', () => {
+    expect(toLps(100, 'cfm')).toBeCloseTo(47.194745);
+    expect(lpsTo(47.194745, 'cfm')).toBeCloseTo(100);
+    expect(toLps(12, 'L/s')).toBe(12);
+    expect(lpsTo(12, 'L/s')).toBe(12);
+  });
+
+  it('labels and computes occupant density per floor area', () => {
+    expect(floorAreaDensityLabel('feet')).toBe('/ 1000 ft²');
+    expect(floorAreaDensityLabel('meters')).toBe('/ 100 m²');
+    expect(densityPer(9.1, 260 * 0.09290304, 'feet')).toBeCloseTo(35);
+    expect(densityPer(5, 50, 'meters')).toBeCloseTo(10);
   });
 });

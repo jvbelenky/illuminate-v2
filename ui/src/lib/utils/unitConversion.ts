@@ -161,3 +161,34 @@ export function roomVolumeM3(
   const volume = roomFloorArea(room) * room.z;
   return volume * metersPerUnit(units) ** 3;
 }
+
+// --- Airflow and occupant density (follow the length unit's system) ---
+
+export type AirflowUnit = 'cfm' | 'L/s';
+
+export const LPS_PER_CFM = 0.47194745;
+
+export function airflowUnit(units: LengthUnit): AirflowUnit {
+  return UNIT_INFO[units].metric ? 'L/s' : 'cfm';
+}
+
+/** Convert a flow in L/s to the given airflow unit. */
+export function lpsTo(value: number, unit: AirflowUnit): number {
+  return unit === 'cfm' ? value / LPS_PER_CFM : value;
+}
+
+/** Convert a flow in the given airflow unit to L/s. */
+export function toLps(value: number, unit: AirflowUnit): number {
+  return unit === 'cfm' ? value * LPS_PER_CFM : value;
+}
+
+export function floorAreaDensityLabel(units: LengthUnit): string {
+  return UNIT_INFO[units].metric ? '/ 100 m²' : '/ 1000 ft²';
+}
+
+/** Occupants per 1000 ft² (imperial) or per 100 m² (metric) of floor area. */
+export function densityPer(occupants: number, areaM2: number, units: LengthUnit): number {
+  if (UNIT_INFO[units].metric) return (occupants / areaM2) * 100;
+  const ft2InM2 = UNIT_INFO.feet.metersPerUnit ** 2;
+  return (occupants / (areaM2 / ft2InM2)) * 1000;
+}
