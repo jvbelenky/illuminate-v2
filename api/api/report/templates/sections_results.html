@@ -69,6 +69,47 @@
   {% endif %}
 </section>
 
+{% if ctx.ashrae241 %}
+{% set a = ctx.ashrae241 %}
+<!-- ───────────── 4b ASHRAE 241 ───────────── -->
+<section class="page">
+  <h2><span class="n">4b</span>ASHRAE 241</h2>
+  <div class="status {{ 'ok' if a.airflow_status == 'compliant' else ('limited' if a.airflow_status == 'non_compliant' else 'unknown') }}">
+    <div class="status-title">{{ a.verdict }}</div>
+    <div class="status-line">
+      <span>Airflow margin: <b>{% if a.margin_lps is not none %}{{ '%+.0f'|format(a.margin_cfm) }} cfm · {{ '%+.0f'|format(a.margin_lps) }} L/s{% else %}—{% endif %}</b></span>
+      <span>UV safety (ACGIH): <b>{{ a.uv_safety_label }}</b></span>
+      <span>eACH‑UV needed: <b>{{ a.required_each_uv|num(1) }}</b></span>
+    </div>
+  </div>
+
+  <h3>Requirement</h3>
+  <table class="kv compact-kv">
+    <tr><th>Space type</th><td>{{ a.space_type }} ({{ a.category }})</td></tr>
+    <tr><th>Occupants</th><td>{{ a.occupants|num(1) }} · {{ '62.1 default' if a.occupants_default else 'user' }}</td></tr>
+    <tr><th>Equivalent clean airflow per person</th><td>{{ a.ecai_lps|num(1) }} L/s{% if a.vocalization_factor != 1 %} (vocalization ×{{ a.vocalization_factor }}){% endif %}</td></tr>
+    <tr><th>Required (V_ecai)</th><td>{{ a.v_ecai_cfm|num(0) }} cfm · {{ a.v_ecai_lps|num(0) }} L/s</td></tr>
+  </table>
+
+  <h3>Sources</h3>
+  <table class="data compact">
+    <thead><tr><th>Source</th><th class="num">cfm</th><th class="num">L/s</th></tr></thead>
+    <tbody>
+    {% for s in a.sources %}
+      <tr><td>{{ s.label }}{% if s.default_label %} · {{ s.default_label }}{% endif %}</td><td class="num">{{ s.v_cfm|num(0) }}</td><td class="num">{{ s.v_lps|num(0) }}</td></tr>
+    {% endfor %}
+      <tr><td>UV ({{ a.reference_organism }}, {{ a.reference_statistic }}){% if a.uv_range %} · low {{ a.uv_range_cfm[0]|num(0) }} / median {{ a.uv_range_cfm[1]|num(0) }} / high {{ a.uv_range_cfm[2]|num(0) }} cfm ({{ a.uv_range[0]|num(0) }} / {{ a.uv_range[1]|num(0) }} / {{ a.uv_range[2]|num(0) }} L/s){% endif %}</td><td class="num">{{ a.v_uv_cfm|num(0) }}</td><td class="num">{{ a.v_uv_lps|num(0) }}</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Supplied (Eq. 6-1)</b></td><td class="num"><b>{{ a.v_supplied_cfm|num(0) }}</b></td><td class="num"><b>{{ a.v_supplied_lps|num(0) }}</b></td></tr></tfoot>
+  </table>
+
+  {% if a.assumption_text %}
+  <h3>Assumptions</h3>
+  <ul class="assumptions">{% for t in a.assumption_text %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if ctx.custom_planes or ctx.custom_volumes or ctx.custom_points %}
 <!-- ───────────── 5 Custom calculation zones ───────────── -->
 <section class="page">

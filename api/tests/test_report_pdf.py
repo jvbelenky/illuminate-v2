@@ -216,3 +216,13 @@ def test_img_data_url_carries_the_image_type(report_session):
     html = render.render_html(ctx)
     assert "data:image/jpeg;base64," + base64.b64encode(jpg.getvalue()).decode() in html
     assert "data:image/png;base64," + base64.b64encode(png.getvalue()).decode() in html
+
+
+def test_html_contains_241_section_only_with_inputs():
+    from tests.test_report_context import _classroom_room
+    room = _classroom_room()
+    html = render.render_html(_ctx(room))
+    assert "ASHRAE 241" in html and "62.1 minimum (assumed)" in html
+    room.ashrae241 = None
+    assert "62.1 minimum (assumed)" not in render.render_html(_ctx(room))
+    assert "ASHRAE 241" not in render.render_html(_ctx(room))

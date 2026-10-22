@@ -36,6 +36,7 @@ p { margin: 0 0 3mm; }
 .status.ok { background: var(--ok-bg); color: var(--ok); border: 1pt solid #a7f3d0; }
 .status.limited { background: var(--warn-bg); color: var(--warn); border: 1pt solid #fde68a; }
 .status.unknown { background: #f3f4f6; color: var(--muted); border: 1pt solid var(--rule); }
+.status-241 { display: flex; gap: 10mm; margin: -2mm 0 5mm; font-size: 9pt; }
 .status-title { font-size: 12pt; font-weight: 600; }
 .status-line { display: flex; gap: 10mm; margin-top: 1.5mm; font-size: 9pt; color: var(--ink); }
 

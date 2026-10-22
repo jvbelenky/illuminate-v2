@@ -71,6 +71,14 @@
       <span>ICNIRP limit: <b>{{ (icnirp_hours|min)|hours if icnirp_hours else '—' }}</b></span>
     </div>
   </div>
+  {% set a241 = ctx.ashrae241 %}
+  {% if a241 %}
+  <div class="status-241">
+    <span>ASHRAE 241: <b>{{ a241.verdict }}</b></span>
+    {% if a241.margin_lps is not none %}<span>Airflow margin: <b>{{ '%+.0f'|format(a241.margin_cfm) }} cfm · {{ '%+.0f'|format(a241.margin_lps) }} L/s</b></span>{% endif %}
+    <span>UV safety: <b>{{ a241.uv_safety_label }}</b></span>
+  </div>
+  {% endif %}
 
   {% if ctx.pathogens %}
   <table class="data compact">
@@ -83,7 +91,7 @@
   {% endif %}
 
   <h3>How to read this report</h3>
-  <p>The summary above is what the installation does for the people in the room: how much it adds to effective ventilation, how quickly it reduces airborne pathogens, and how long someone may stay in the room each day within the photobiological exposure limits. Sections 2 to {{ 5 if (ctx.custom_planes or ctx.custom_volumes or ctx.custom_points) else 4 }} give the inputs and the full results an engineer or reviewer needs; the appendix covers methods and sources.</p>
+  <p>The summary above is what the installation does for the people in the room: how much it adds to effective ventilation, how quickly it reduces airborne pathogens, and how long someone may stay in the room each day within the photobiological exposure limits. Sections 2 to {{ 5 if (ctx.custom_planes or ctx.custom_volumes or ctx.custom_points) else ('4b' if ctx.ashrae241 else 4) }} give the inputs and the full results an engineer or reviewer needs; the appendix covers methods and sources.</p>
   <h3>Key assumptions</h3>
   <ul class="assumptions">
     <li>Luminaires operate continuously at the stated output{% if ctx.lamps|rejectattr('output_percent', 'equalto', 100.0)|list %} (some are scaled, see §2){% endif %}.</li>

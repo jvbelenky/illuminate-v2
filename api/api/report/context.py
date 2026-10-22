@@ -17,6 +17,7 @@ from typing import Any, Optional
 
 import numpy as np
 from guv_calcs import WHOLE_ROOM_FLUENCE, EYE_LIMITS, SKIN_LIMITS
+from guv_calcs.ashrae241 import CFM_TO_LPS
 
 from api.v1.safety_helpers import HoursToLimit, hours_to_limit_by_standard
 from api.v1.session_schemas import PlotStyle, ReportRequest, ReportMeta, ReportOptions
@@ -211,6 +212,56 @@ class LampTypeInfo:
     has_spectrum: bool
 
 
+@dataclass(frozen=True)
+class Ashrae241Source:
+    label: str
+    kind: str
+    v_lps: float
+    v_cfm: float
+    default_label: Optional[str]   # set when the figure is an assumed default
+
+
+@dataclass(frozen=True)
+class Ashrae241Report:
+    """The room's ASHRAE 241 check, converted for print (flows in both L/s and cfm)."""
+    space_type: str
+    category: str
+    ecai_lps: float                # per person, after the vocalization factor
+    vocalization_factor: int
+    occupants: Optional[float]
+    occupants_default: bool        # from the 62.1 default density
+    v_ecai_lps: Optional[float]
+    v_ecai_cfm: Optional[float]
+    sources: list[Ashrae241Source]
+    v_uv_lps: Optional[float]
+    v_uv_cfm: Optional[float]
+    reference_organism: str
+    reference_statistic: str
+    uv_range: Optional[tuple[float, float, float]]       # L/s, low / median / high
+    uv_range_cfm: Optional[tuple[float, float, float]]
+    v_supplied_lps: float
+    v_supplied_cfm: float
+    margin_lps: Optional[float]
+    margin_cfm: Optional[float]
+    required_each_uv: Optional[float]
+    airflow_status: str
+    incomplete_reason: Optional[str]
+    uv_safety_status: str
+    assumption_text: list[str]
+
+    @property
+    def verdict(self) -> str:
+        if self.airflow_status == "compliant":
+            return "Meets ASHRAE 241"
+        if self.airflow_status == "non_compliant":
+            return "Does not meet ASHRAE 241"
+        return "Not calculated" if self.incomplete_reason == "not_calculated" else "Incomplete"
+
+    @property
+    def uv_safety_label(self) -> str:
+        return {"pass": "Pass", "fail": "Fail"}.get(self.uv_safety_status, "—")
+
+
 @dataclass
 class ReportContext:
     meta: ReportMeta
@@ -246,6 +297,7 @@ class ReportContext:
     efficacy_data: Any = field(default=None, repr=False)
     # zone id → how the browser shows its plane plot (contours, levels, title)
     plot_styles: dict[str, PlotStyle] = field(default_factory=dict)
+    ashrae241: Optional[Ashrae241Report] = None
 
 
 # ----------------------------------------------------------------------------
@@ -567,6 +619,70 @@ def _lamp_types(room, fixture_names: dict[str, str]) -> list[LampTypeInfo]:
     return list(seen.values())
 
 
+_ASSUMPTION_TEXT = {
+    "uv_simulated": "V_UV is a simulation from the room's average fluence; ASHRAE 241 Appendix A requires an MS2 chamber test to certify it.",
+    "safety_planes": "UV safety evaluated against the ACGIH TLVs on the {height} m skin and eye planes.",
+    "occupants_from_density": "Occupants from the ASHRAE 62.1 default density for the space type.",
+    "outdoor_air_621_min": "Outdoor air assumed at the ASHRAE 62.1 minimum (Rp·Pz + Ra·Az).",
+    "no_kdata": "{wavelength} nm: no inactivation data for {organism}; V_UV is a lower bound.",
+    "std170_space": "Health care space governed by ASHRAE 170; no 62.1 default occupancy or outdoor air.",
+}
+
+
+def _lps_to_cfm(v: Optional[float]) -> Optional[float]:
+    return None if v is None else float(v) / CFM_TO_LPS
+
+
+def _assumption_text(a, organism: str) -> str:
+    template = _ASSUMPTION_TEXT.get(a.code)
+    if template is None:
+        return a.code
+    params = a.params or {}
+    return template.format(
+        height=f"{float(params.get('height_m', 0)):g}",
+        wavelength=f"{float(params.get('wavelength', 0)):g}",
+        organism=organism,
+    )
+
+
+def _ashrae241(room) -> Optional[Ashrae241Report]:
+    """The room's ASHRAE 241 check for print, or None without inputs (or if they cannot be checked)."""
+    if room.ashrae241 is None:
+        return None
+    try:
+        r = room.check_ashrae241()
+    except ValueError:
+        return None
+    ref = room.ashrae241.reference
+    v_ecai = _finite(r.v_ecai)
+    v_uv = _finite(r.v_uv)
+    rng = r.v_uv_ranges.get(ref.organism) if r.v_uv_ranges else None
+    rng = tuple(float(x) for x in rng) if rng else None
+    margin = _finite(r.margin)
+    return Ashrae241Report(
+        space_type=r.space_type, category=r.category, ecai_lps=float(r.ecai),
+        vocalization_factor=int(r.vocalization_factor),
+        occupants=_finite(r.occupants), occupants_default=r.occupants_origin == "default_62_1",
+        v_ecai_lps=v_ecai, v_ecai_cfm=_lps_to_cfm(v_ecai),
+        sources=[
+            Ashrae241Source(
+                label=src.label, kind=src.kind, v_lps=float(src.v_acs), v_cfm=_lps_to_cfm(src.v_acs),
+                default_label="62.1 minimum (assumed)" if src.kind == "outdoor_air" and src.origin == "default_62_1" else None,
+            )
+            for src in r.sources
+        ],
+        v_uv_lps=v_uv, v_uv_cfm=_lps_to_cfm(v_uv),
+        reference_organism=ref.organism, reference_statistic=ref.statistic,
+        uv_range=rng, uv_range_cfm=tuple(_lps_to_cfm(x) for x in rng) if rng else None,
+        v_supplied_lps=float(r.v_supplied), v_supplied_cfm=_lps_to_cfm(r.v_supplied),
+        margin_lps=margin, margin_cfm=_lps_to_cfm(margin),
+        required_each_uv=_finite(r.required_each_uv),
+        airflow_status=r.airflow_status, incomplete_reason=r.incomplete_reason,
+        uv_safety_status=r.uv_safety_status,
+        assumption_text=[_assumption_text(a, ref.organism) for a in r.assumptions],
+    )
+
+
 def build_report_context(room, request: ReportRequest, images: dict[str, bytes], versions: Versions) -> ReportContext:
     pathogens, fluence, efficacy_data = _pathogens(room, list(request.pathogens))
     lead = pathogens[0] if pathogens else None
@@ -584,4 +700,5 @@ def build_report_context(room, request: ReportRequest, images: dict[str, bytes],
         safety=_safety(room), pathogens=pathogens, fluence=fluence,
         custom_planes=planes, custom_volumes=vols, custom_points=pts, lamp_types=_lamp_types(room, request.fixture_names),
         efficacy_data=efficacy_data, plot_styles=dict(request.plot_styles),
+        ashrae241=_ashrae241(room),
     )

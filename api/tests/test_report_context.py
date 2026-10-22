@@ -236,3 +236,46 @@ def test_points_table_lists_position_and_aim(report_session):
     html = render.render_html(_ctx(room))
     table = html.split("Calculation points", 1)[1].split("</table>", 1)[0]
     assert "Aim x" in table and "Aim y" in table and "Aim z" in table
+
+
+def _classroom_room(calculate=True):
+    from guv_calcs import Room, Lamp
+    from guv_calcs.ashrae241 import Ashrae241Inputs
+    room = Room(x=8.0, y=9.0, z=3.0, units="meters", enable_reflectance=False)
+    room.add_lamp(Lamp.from_keyword("ushio_b1", lamp_id="L", x=4.0, y=4.5, z=3.0, aimx=4.0, aimy=4.5, aimz=0.0))
+    room.add_standard_zones()
+    for zid in ("SkinLimits", "EyeLimits"):
+        room.zone(zid).set_num_points(4, 4)
+    room.ashrae241 = Ashrae241Inputs.default("Classrooms (age 9 plus)")
+    if calculate:
+        room.calculate()
+    return room
+
+
+def test_context_without_inputs_has_no_241(report_session):
+    _, _, room = report_session
+    assert _ctx(room).ashrae241 is None
+
+
+def test_context_survives_inputs_that_cannot_be_checked():
+    room = _classroom_room()
+    room.ashrae241.space_type = "Moon base"
+    assert _ctx(room).ashrae241 is None
+
+
+def test_context_lists_every_assumption():
+    room = _classroom_room()
+    ctx = _ctx(room)
+    codes = {a.code for a in room.check_ashrae241().assumptions}
+    assert len(ctx.ashrae241.assumption_text) == len(codes) > 0
+    assert any("1.8 m" in t for t in ctx.ashrae241.assumption_text)
+
+
+def test_context_prints_flows_in_both_units():
+    room = _classroom_room()
+    r = room.check_ashrae241()
+    a = _ctx(room).ashrae241
+    assert a.v_ecai_lps == pytest.approx(float(r.v_ecai))
+    assert a.v_ecai_cfm == pytest.approx(float(r.v_ecai) / 0.47194745)
+    assert a.sources[0].default_label == "62.1 minimum (assumed)"
+    assert a.reference_organism == "Phage MS2" and a.reference_statistic == "median"
