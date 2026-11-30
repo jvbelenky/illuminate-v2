@@ -263,7 +263,7 @@ test.describe('Calc zones in the workspace', () => {
     await expect(plan.locator(`image.zone-field.contours[data-zone-id="${id}"]`)).toHaveCount(1);
 
     await setDisplayMode2d(page, 'Markers');
-    await expect(plan.locator('image.zone-field')).toHaveCount(0);
+    await expect(plan.locator(`image.zone-field[data-zone-id="${id}"]`)).toHaveCount(0);
     const dots = plan.locator(`path.zone-markers[data-zone-id="${id}"]`);
     await expect(dots).toHaveCount(1);
     expect((await dots.getAttribute('d'))!.match(/h0/g)!.length).toBeGreaterThan(4);

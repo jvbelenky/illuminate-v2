@@ -270,8 +270,8 @@
 		const uSpacing = numU > 1 ? (bounds.u2 - bounds.u1) / (numU - 1) : (bounds.u2 - bounds.u1);
 		const vSpacing = numV > 1 ? (bounds.v2 - bounds.v1) / (numV - 1) : (bounds.v2 - bounds.v1);
 		const minSpacing = Math.min(uSpacing, vSpacing);
-		// Radius = 30% of smallest spacing, so markers are visible but don't overlap
-		return Math.max(fromMeters(0.001, $userSettings.units), minSpacing * 0.3);
+		// Radius = 15% of smallest spacing: a fine dot grid that stays clear of what it covers
+		return Math.max(fromMeters(0.001, $userSettings.units), minSpacing * 0.15);
 	}
 
 	// Convert room direction vector to Three.js direction (Y-up, Z-negated)
@@ -387,7 +387,9 @@
 		const count = numU * numV;
 
 		const geometry = buildMarkerGeometry(calcMode);
-		const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+		// Faint until the zone is hovered or selected
+		const solid = highlighted || selected;
+		const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: !solid, opacity: solid ? 1 : 0.6, depthWrite: solid });
 		const mesh = new THREE.InstancedMesh(geometry, material, count);
 
 		const sharedOrientation = buildOrientationQuaternion(calcMode, ref, direction, viewDirection);

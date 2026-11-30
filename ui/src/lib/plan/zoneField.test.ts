@@ -68,13 +68,13 @@ describe('fieldGrid: points on the plan', () => {
 describe('markers stay legible', () => {
   it('thins a grid whose points would sit closer than 7 px', () => {
     expect(markerStep(0.1, 0.01)).toBe(1); // 10 px apart
-    expect(markerStep(0.1, 0.05)).toBe(4); // 2 px apart: every 4th
+    expect(markerStep(0.1, 0.05)).toBe(5); // 2 px apart: every 5th
   });
 
   it('caps the dot between 1.2 and 3 px on screen', () => {
-    expect(markerRadius(1, 0.01)).toBeCloseTo(0.03); // 30 px of spacing: capped at 3 px
-    expect(markerRadius(0.001, 0.01)).toBeCloseTo(0.012);
-    expect(markerRadius(0.1, 0.01)).toBeCloseTo(0.03 - 0); // 0.3 * 0.1 = 0.03
+    expect(markerRadius(1, 0.01)).toBeCloseTo(0.016); // 15 px of spacing: capped at 1.6 px
+    expect(markerRadius(0.001, 0.01)).toBeCloseTo(0.008); // never under 0.8 px
+    expect(markerRadius(0.08, 0.01)).toBeCloseTo(0.012); // 0.15 * 0.08
   });
 
   it('thinned points are every step-th, centred', () => {

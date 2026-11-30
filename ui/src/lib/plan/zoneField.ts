@@ -155,10 +155,10 @@ export function gridPoints(g: FieldGrid, step = 1): Vertex[] {
 }
 
 /** Markers never sit closer than this on screen: a denser grid is thinned. */
-export const MARKER_MIN_GAP_PX = 7;
+export const MARKER_MIN_GAP_PX = 10;
 /** The largest and smallest marker radius on screen. */
-export const MARKER_MAX_R_PX = 3;
-export const MARKER_MIN_R_PX = 1.2;
+export const MARKER_MAX_R_PX = 1.6;
+export const MARKER_MIN_R_PX = 0.8;
 
 /** How many points along each axis one marker stands for, so markers stay `MARKER_MIN_GAP_PX` apart on screen. */
 export function markerStep(spacing: number, px: number): number {
@@ -167,9 +167,9 @@ export function markerStep(spacing: number, px: number): number {
   return gapPx >= MARKER_MIN_GAP_PX ? 1 : Math.ceil(MARKER_MIN_GAP_PX / gapPx);
 }
 
-/** A marker's radius (canvas units): 30% of the spacing as in 3D, kept between 1.2 and 3 screen pixels. */
+/** A marker's radius (canvas units): 15% of the spacing as in 3D, kept between 0.8 and 1.6 screen pixels. */
 export function markerRadius(spacing: number, px: number): number {
-  return Math.min(MARKER_MAX_R_PX * px, Math.max(MARKER_MIN_R_PX * px, 0.3 * spacing));
+  return Math.min(MARKER_MAX_R_PX * px, Math.max(MARKER_MIN_R_PX * px, 0.15 * spacing));
 }
 
 /** One SVG path for every marker: a zero-length stroke at each point, drawn as a dot by round caps. */

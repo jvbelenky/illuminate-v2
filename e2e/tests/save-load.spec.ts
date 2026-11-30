@@ -147,9 +147,7 @@ test.describe('Save and load project', () => {
     };
     await openStandard();
 
-    // Standard zones start hidden: show this one first, so hiding it is a change to save
-    await expect(zoneEye).toHaveAttribute('aria-label', /^Show /);
-    await zoneEye.click();
+    // Standard zones start showing
     await expect(zoneEye).toHaveAttribute('aria-label', /^Hide /);
 
     await lampEye.click();

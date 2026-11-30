@@ -281,19 +281,24 @@
 		text-anchor: middle;
 		dominant-baseline: central;
 	}
-	/* Grid points in the scene's neutral, the selected zone's in the selection cyan */
+	/* Grid points in the scene's neutral and faint, the selected zone's solid in the selection cyan */
 	.zone-markers {
 		fill: none;
 		stroke: var(--color-scene-item);
 		stroke-linecap: round;
+		stroke-opacity: 0.55;
 	}
 	.zone-markers.highlighted {
 		stroke: color-mix(in srgb, var(--color-scene-selected) 55%, transparent);
+	}
+	.zone-markers.highlighted,
+	.zone-markers.selected {
+		stroke-opacity: 1;
 	}
 	.zone-markers.selected {
 		stroke: var(--color-scene-selected);
 	}
 	.zone-markers.off {
-		stroke-opacity: 0.45;
+		stroke-opacity: 0.3;
 	}
 </style>

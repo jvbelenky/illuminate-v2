@@ -3031,7 +3031,6 @@ describe('hidden items', () => {
     const { project } = await import('./project');
     await project.initSession();
     await vi.runAllTimersAsync();
-    project.setHiddenItems(null); // a new project starts with the standard zones hidden
     const zoneId = get(project).zones[0].id;
     const requests: string[] = [];
     const record = ({ request }: { request: Request }) => { requests.push(`${request.method} ${request.url}`); };
@@ -3070,12 +3069,11 @@ describe('hidden items', () => {
     expect(get(project).hidden).toBeUndefined();
   });
 
-  it('starts with only the standard zones hidden after a reset', async () => {
+  it('starts with nothing hidden after a reset', async () => {
     const { project } = await import('./project');
     project.setHidden('lamps', 'L1', true);
     project.reset();
-    expect(get(project).hidden?.lamps).toEqual([]);
-    expect(get(project).hidden?.objects).toEqual([]);
+    expect(get(project).hidden).toBeUndefined();
   });
 });
 
@@ -4797,7 +4795,7 @@ describe('wall planes keep their outline', () => {
   });
 });
 
-describe('standard zones start hidden', () => {
+describe('standard zones start visible', () => {
   const STD = ['WholeRoomFluence', 'EyeLimits', 'SkinLimits'];
 
   beforeEach(async () => {
@@ -4811,22 +4809,24 @@ describe('standard zones start hidden', () => {
     projectSessionStore = {};
   });
 
-  it('new project hides standard zones', async () => {
+  it('new project shows standard zones', async () => {
     const { project } = await import('./project');
     expect(get(project).zones.filter((z) => z.isStandard).map((z) => z.id).sort()).toEqual([...STD].sort());
-    expect([...(get(project).hidden?.zones ?? [])].sort()).toEqual([...STD].sort());
-    project.setHidden('zones', 'EyeLimits', false);
+    expect(get(project).hidden).toBeUndefined();
+    project.setHidden('zones', 'EyeLimits', true);
     project.reset({ skipBackendSync: true });
-    expect([...(get(project).hidden?.zones ?? [])].sort()).toEqual([...STD].sort());
+    expect(get(project).hidden).toBeUndefined();
   });
 
-  it('turning standard zones on hides them', async () => {
+  it('turning standard zones on shows them, also when one was hidden before', async () => {
     const { project } = await import('./project');
+    project.setHidden('zones', 'EyeLimits', true);
     project.updateRoom({ useStandardZones: false });
     vi.advanceTimersByTime(200);
     project.updateRoom({ useStandardZones: true });
     vi.advanceTimersByTime(200);
-    expect([...(get(project).hidden?.zones ?? [])].sort()).toEqual([...STD].sort());
+    expect(get(project).zones.some((z) => z.isStandard)).toBe(true);
+    expect(get(project).hidden?.zones ?? []).toEqual([]);
   });
 
   it('loading a project with visible standard zones keeps them visible', async () => {

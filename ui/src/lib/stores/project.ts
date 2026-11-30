@@ -1000,12 +1000,9 @@ function defaultProjectFromSettings(): Project {
  * - Clears on page refresh (F5) for fresh start
  * - Clears on tab close (sessionStorage is per-tab)
  */
-/** A new project: the user's defaults, with the standard zones' eyes off (they still calculate). Loads never use this. */
+/** A new project: the user's defaults, with the standard zones showing. Loads never use this. */
 function newProject(): Project {
-  const project = initializeStandardZones(defaultProjectFromSettings());
-  let hidden: HiddenItems | undefined;
-  for (const z of project.zones) if (z.isStandard) hidden = hiddenWith(hidden, 'zones', z.id, true);
-  return hidden ? { ...project, hidden } : project;
+  return initializeStandardZones(defaultProjectFromSettings());
 }
 
 /** ``hidden`` with ``id`` added or removed; undefined once nothing is hidden. */
@@ -2650,8 +2647,8 @@ function createProjectStore() {
             const standardZones = getStandardZonePlaceholders(newRoom);
             newZones = [...p.zones, ...standardZones];
             zonesToAdd = standardZones;
-            // Fresh standard zones start with the eye off (same undo step as the toggle)
-            for (const z of standardZones) newHidden = hiddenWith(newHidden, 'zones', z.id, true);
+            // Fresh standard zones start showing (same undo step as the toggle)
+            for (const z of standardZones) newHidden = hiddenWith(newHidden, 'zones', z.id, false);
           } else {
             // Delete standard zones entirely
             const standardZones = p.zones.filter(z => z.isStandard);

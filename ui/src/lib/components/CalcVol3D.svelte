@@ -130,8 +130,8 @@
 		const ySpacing = numY > 1 ? (bounds.y2 - bounds.y1) / (numY - 1) : (bounds.y2 - bounds.y1);
 		const zSpacing = numZ > 1 ? (bounds.z2 - bounds.z1) / (numZ - 1) : (bounds.z2 - bounds.z1);
 		const minSpacing = Math.min(xSpacing, ySpacing, zSpacing);
-		// Radius = 30% of smallest spacing, so markers are visible but don't overlap
-		return Math.max(0.001, minSpacing * 0.3);
+		// Radius = 15% of smallest spacing: a fine dot grid that stays clear of what it covers
+		return Math.max(0.001, minSpacing * 0.15);
 	}
 
 	// Build an InstancedMesh of spheres at each 3D grid position
@@ -141,7 +141,9 @@
 		const count = numX * numY * numZ;
 
 		const geometry = new THREE.SphereGeometry(computeMarkerRadius(), MARKER_SEGMENTS, 6);
-		const material = new THREE.MeshBasicMaterial({ color });
+		// Faint until the zone is hovered or selected
+		const solid = highlighted || selected;
+		const material = new THREE.MeshBasicMaterial({ color, transparent: !solid, opacity: solid ? 1 : 0.6, depthWrite: solid });
 		const mesh = new THREE.InstancedMesh(geometry, material, count);
 
 		const scaleVec = new THREE.Vector3(scale, scale, scale);
