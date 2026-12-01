@@ -48,7 +48,7 @@ generate-api:  ## Regenerate OpenAPI schema + TS types from FastAPI app
 guv-calcs-status:  ## Pinned guv-calcs commit vs the local checkout in use
 	@bash scripts/guv-calcs.sh status
 
-bump-guv-calcs:  ## Pin guv-calcs to the local checkout's HEAD (or REF=<sha>) and relock
+bump-guv-calcs:  ## Pin guv-calcs to the local checkout's HEAD (or REF=<sha|tag>) and relock; a released commit is pinned by its tag
 	bash scripts/guv-calcs.sh bump $(REF)
 
 # --- Deploy & Manage ---

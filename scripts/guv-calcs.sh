@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# The API pins guv-calcs to a git commit in api/pyproject.toml; CI, Docker and
-# production use exactly that commit. In dev, a local guv-calcs checkout is put
+# The API pins guv-calcs in api/pyproject.toml, to a git commit or, when that
+# commit is a guv-calcs release, to its tag (v0.11.0); CI, Docker and production
+# use exactly that. An illuminate release needs a tag pin (scripts/release.sh),
+# so the main site only ever runs guv-calcs releases; test deployments may run
+# any pushed commit. In dev, a local guv-calcs checkout is put
 # on PYTHONPATH ahead of the pinned install, so edits there are live without
 # touching api/uv.lock.
 #
@@ -15,6 +18,7 @@
 #   scripts/guv-calcs.sh exec CMD...   run CMD with the local checkout on PYTHONPATH
 #   scripts/guv-calcs.sh pythonpath    print the overlay path (empty if none)
 #   scripts/guv-calcs.sh bump [REF]    pin REF (default: local HEAD) and relock
+#   scripts/guv-calcs.sh release-tag   print the pinned release tag; fail on a bare commit
 set -euo pipefail
 
 REPO_URL="https://github.com/jvbelenky/guv-calcs"
@@ -40,15 +44,44 @@ local_dir() {
   if [ -d "$sibling/src/guv_calcs" ]; then echo "$sibling"; fi
 }
 
-pinned_sha() {
-  grep -oP "guv-calcs @ git\+\Q$REPO_URL\E@\K[0-9a-f]{40}" "$pyproject" \
+# What pyproject pins: a 40-hex commit, or a release tag (vX.Y.Z)
+pinned_ref() {
+  grep -oP "guv-calcs @ git\+\Q$REPO_URL\E@\K([0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9]+)(?=\")" "$pyproject" \
     || die "no guv-calcs git pin found in $pyproject"
 }
 
+# The commit that pin resolves to (a tag's commit is recorded in uv.lock)
+pinned_sha() {
+  local ref
+  ref=$(pinned_ref)
+  if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then echo "$ref"; return 0; fi
+  grep -oP "\Q$REPO_URL\E\?rev=\Q$ref\E#\K[0-9a-f]{40}" "$repo_root/api/uv.lock" | head -1 \
+    | grep . || die "api/uv.lock has no commit for guv-calcs $ref (run 'uv lock' in api/)"
+}
+
+# The release tag (vX.Y.Z) on origin that names this commit, if any
+release_tag_of() {
+  git ls-remote --tags "$REPO_URL" 'v*' \
+    | awk -v sha="$1" '$1 == sha { t = $2; sub("^refs/tags/", "", t); sub(/\^\{\}$/, "", t); print t }' \
+    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
+}
+
+cmd_release_tag() {
+  local ref
+  ref=$(pinned_ref)
+  [[ "$ref" == v* ]] || die "guv-calcs is pinned to commit ${ref:0:7}, not a release. Release guv-calcs, then 'make bump-guv-calcs REF=<tag>'"
+  echo "$ref"
+}
+
 cmd_status() {
-  local pin dir head
+  local pin ref dir head
+  ref=$(pinned_ref)
   pin=$(pinned_sha)
-  echo "guv-calcs pinned: ${pin:0:7}"
+  if [[ "$ref" == v* ]]; then
+    echo "guv-calcs pinned: release $ref (${pin:0:7})"
+  else
+    echo "guv-calcs pinned: ${pin:0:7} (a commit, not a release: fine for deploy-test, blocks 'make release')"
+  fi
   dir=$(local_dir)
   if [ -z "$dir" ]; then
     echo "guv-calcs in use: pinned commit (no local overlay)"
@@ -78,13 +111,13 @@ cmd_exec() {
 }
 
 cmd_bump() {
-  local dir ref sha old
+  local dir ref sha old oldref tag newref
   dir=$(local_dir)
   [ -n "$dir" ] || die "no local guv-calcs checkout (set GUV_CALCS_DIR)"
   ref=${1:-HEAD}
   sha=$(git -C "$dir" rev-parse --verify "$ref^{commit}") || die "unknown ref $ref in $dir"
+  oldref=$(pinned_ref)
   old=$(pinned_sha)
-  [ "$sha" != "$old" ] || { echo "Already pinned to ${sha:0:7}"; return 0; }
 
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
     || echo "Warning: $dir has uncommitted changes; they are NOT part of ${sha:0:7}" >&2
@@ -93,10 +126,15 @@ cmd_bump() {
   [ -n "$(git -C "$dir" branch -r --contains "$sha")" ] \
     || die "${sha:0:7} is not on origin yet; push guv-calcs first"
 
-  sed -i "s|guv-calcs @ git+$REPO_URL@$old|guv-calcs @ git+$REPO_URL@$sha|" "$pyproject"
+  # A released commit is pinned by its tag, so the pin says it is a release
+  tag=$(release_tag_of "$sha")
+  newref=${tag:-$sha}
+  [ "$newref" != "$oldref" ] || { echo "Already pinned to ${tag:-${sha:0:7}}"; return 0; }
+
+  sed -i "s|guv-calcs @ git+$REPO_URL@$oldref\"|guv-calcs @ git+$REPO_URL@$newref\"|" "$pyproject"
   (cd "$repo_root/api" && uv lock)
   echo ""
-  echo "Pinned guv-calcs ${old:0:7} -> ${sha:0:7}:"
+  echo "Pinned guv-calcs ${old:0:7} -> ${tag:+release $tag, }${sha:0:7}:"
   git -C "$dir" log --oneline "$old..$sha" 2>/dev/null || true
 }
 
@@ -105,5 +143,6 @@ case "${1:-}" in
   exec) shift; [ $# -gt 0 ] || die "exec needs a command"; cmd_exec "$@" ;;
   pythonpath) dir=$(local_dir); [ -z "$dir" ] || echo "$dir/src" ;;
   bump) shift; cmd_bump "$@" ;;
-  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  release-tag) cmd_release_tag ;;
+  *) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

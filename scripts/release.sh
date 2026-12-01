@@ -139,6 +139,10 @@ else
     require "Could not fetch origin (offline?). Releases must be cut from an in-sync main."
 fi
 
+# --- guv-calcs: a release ships a guv-calcs release, never a bare commit ----
+guv_tag=$(bash scripts/guv-calcs.sh release-tag 2>&1) \
+    || require "${guv_tag#Error: }"
+
 # --- Changelog: [Unreleased] must exist and carry content ------------------
 grep -q '^## \[Unreleased\]' "$CHANGELOG" \
     || die "$CHANGELOG has no '## [Unreleased]' section."

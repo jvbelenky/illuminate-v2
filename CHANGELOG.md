@@ -7,7 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
-- The PDF report, the status bar and the citation name the guv-calcs commit the calculations ran on ("0.10.0+a5082d5"), not only the release number it was built from.
+- The PDF report, the status bar and the citation name the guv-calcs commit the calculations ran on ("0.10.0+a5082d5") when it is not a release, not only the release number it was built from. Releases of Illuminate now always run a guv-calcs release (this one: 0.11.0)
 - Reflected light is counted wherever results are split by lamp or wavelength: the safety check (each lamp's dose, the dimming it asks for and the overall verdict), the fraction of the eye and skin limits, disinfection rates and eACH, the ozone estimate and the ASHRAE 241 UV airflow all used direct light only, so a room with reflective walls read low. Each wavelength's reflected light is tracked through the bounces, so a room mixing lamp types gets each one's exact share
 - A calc plane drawn on a wall stays on that wall when the room's dimensions change (it follows the wall out or in, keeping its outline); it was left where the wall used to be
 - Reflectance calculations use a third of the memory they did (a default room at 25 surface points per axis peaks at 0.6 GB instead of 1.6 GB), and the memory estimate behind the calculation budget now matches what a calculation really uses instead of running 30-40% low. Reflectance up to 25 points per axis fits the budget again

@@ -1,7 +1,9 @@
 """Which guv-calcs the calculations ran on.
 
-Illuminate pins guv-calcs to a git commit, so the package's release number
-alone names the wrong code: the commit goes with it ("0.10.0+a5082d5").
+Illuminate pins guv-calcs by git: to a release tag for releases (reported as
+the plain release, "0.11.0"), or to a commit between releases, where the
+release number alone names the wrong code and the commit goes with it
+("0.10.0+a5082d5").
 """
 import json
 import subprocess
@@ -12,13 +14,17 @@ from pathlib import Path
 import guv_calcs
 
 
-def _installed_commit(dist: metadata.Distribution) -> str | None:
-    """The commit a git install was built from (PEP 610 direct_url.json)."""
+def _installed_commit(dist: metadata.Distribution, version: str) -> str | None:
+    """The commit a git install was built from (PEP 610 direct_url.json); none
+    when it was installed by that version's release tag."""
     try:
         info = json.loads(dist.read_text("direct_url.json") or "{}")
     except ValueError:
         return None
-    return (info.get("vcs_info") or {}).get("commit_id")
+    vcs = info.get("vcs_info") or {}
+    if vcs.get("requested_revision") == f"v{version}":
+        return None
+    return vcs.get("commit_id")
 
 
 def _checkout_commit(package_dir: Path) -> str | None:
@@ -45,7 +51,7 @@ def guv_calcs_version() -> str:
         dist = None
     installed_dir = Path(dist.locate_file("guv_calcs")).resolve() if dist else None
     if installed_dir == package_dir:
-        commit = _installed_commit(dist)
+        commit = _installed_commit(dist, version)
         commit = commit[:7] if commit else None
     else:
         # A local checkout overlaid on PYTHONPATH (scripts/guv-calcs.sh), not the install.

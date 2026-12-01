@@ -31,9 +31,15 @@ def fresh():
 PACKAGE_DIR = Path(guv_calcs.__file__).resolve().parent
 
 
-def test_names_a_commit_here():
-    # Dev (overlay) and CI (git pin) both run on a commit, never a bare release.
-    assert re.fullmatch(re.escape(guv_calcs.__version__) + r"\+[0-9a-f]{7}(\.dirty)?", guv_calcs_version())
+def test_reads_as_a_release_or_a_commit_here():
+    # A release-tag pin reads as the plain release; a commit pin or an overlaid checkout names its commit.
+    assert re.fullmatch(re.escape(guv_calcs.__version__) + r"(\+[0-9a-f]{7}(\.dirty)?)?", guv_calcs_version())
+
+
+def test_release_tag_install_reports_the_release_alone(monkeypatch):
+    direct_url = json.dumps({"vcs_info": {"commit_id": "948ee67387f6", "requested_revision": f"v{guv_calcs.__version__}"}})
+    monkeypatch.setattr(guv_version.metadata, "distribution", lambda name: FakeDist(PACKAGE_DIR, direct_url))
+    assert guv_calcs_version() == guv_calcs.__version__
 
 
 def test_git_install_reports_its_pinned_commit(monkeypatch):
