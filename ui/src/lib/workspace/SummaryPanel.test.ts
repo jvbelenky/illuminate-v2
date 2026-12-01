@@ -89,11 +89,11 @@ describe('SummaryPanel', () => {
     const onLampDetails = vi.fn();
     const noFixture = { ...lamp, id: 'lamp-2', name: 'Bare', preset_id: undefined } as unknown as LampInstance;
     const { onSelectZone } = setup({ lamps: [lamp, noFixture] }, {}, { onLampDetails });
-    await fireEvent.click(screen.getByRole('button', { name: 'Details: Beacon' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Beacon: Details' }));
     expect(onLampDetails).toHaveBeenCalledWith('lamp-1');
     // A lamp with no fixture has nothing to show yet
-    expect((screen.getByRole('button', { name: 'Details: Bare' }) as HTMLButtonElement).disabled).toBe(true);
-    const plot = screen.getByRole('button', { name: 'Show plot: Floor' }) as HTMLButtonElement;
+    expect((screen.getByRole('button', { name: 'Bare: Details' }) as HTMLButtonElement).disabled).toBe(true);
+    const plot = screen.getByRole('button', { name: 'Floor: Show plot' }) as HTMLButtonElement;
     expect(plot.disabled).toBe(true);
     project.setResults({
       calculatedAt: new Date().toISOString(),

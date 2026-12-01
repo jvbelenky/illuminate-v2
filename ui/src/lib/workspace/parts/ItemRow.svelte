@@ -131,7 +131,7 @@
 		{/if}
 		<span class="toggles">
 		{#if onDetails}
-		<button type="button" class="icon-toggle details" disabled={detailsDisabled} onclick={(e) => { e.stopPropagation(); onDetails(); }} aria-label="{detailsLabel}: {label}" title={detailsLabel}>
+		<button type="button" class="icon-toggle details" disabled={detailsDisabled} onclick={(e) => { e.stopPropagation(); onDetails(); }} aria-label="{label}: {detailsLabel}" title={detailsLabel}>
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				{#if detailsIcon === 'plot'}
 					<path d="M3 3v18h18" />
