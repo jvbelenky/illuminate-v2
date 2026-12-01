@@ -105,6 +105,16 @@
 	const picking = $derived(!mini && ctl.context === 'view');
 	const PICK_REACH_PX = 12;
 	let pickDown: { x: number; y: number } | null = null;
+	// Where the pointer is, for the chip naming what a click would select (as the 3D view's)
+	let pickAt = $state<{ x: number; y: number } | null>(null);
+	const pickChip = $derived.by(() => {
+		const h = ctl.viewHover;
+		if (!picking || !h || !pickAt) return null;
+		const scene = ctl.scene();
+		const item = h.hit.type === 'lamp' ? scene.lamps.find((l) => l.id === h.hit.id) : h.hit.type === 'zone' ? scene.zones.find((z) => z.id === h.hit.id) : scene.objects.find((o) => o.id === h.hit.id);
+		const name = item?.name || h.hit.id;
+		return { text: h.count > 1 ? `${name} ${h.index + 1}/${h.count}` : name, x: pickAt.x, y: pickAt.y };
+	});
 	function pickHits(e: MouseEvent) {
 		// The read-only view has its own canvas
 		const canvas = roCanvas ?? ctl.canvas;
@@ -126,8 +136,13 @@
 	}
 	function onPickMove(e: PointerEvent) {
 		if (!picking) return;
-		if (e.buttons || !(e.target as Element | null)?.closest?.('svg.plan')) ctl.setViewHover([]);
-		else ctl.setViewHover(pickHits(e));
+		if (e.buttons || !(e.target as Element | null)?.closest?.('svg.plan')) {
+			pickAt = null;
+			ctl.setViewHover([]);
+		} else {
+			pickAt = { x: e.clientX, y: e.clientY };
+			ctl.setViewHover(pickHits(e));
+		}
 	}
 	const roZones = $derived(
 		ctl.surfaceZones
@@ -298,7 +313,10 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="plan-pane" class:mini data-plan-scope onpointerdowncapture={onPickDown} onpointerup={onPickUp} onpointermove={onPickMove} onpointerleave={() => { if (picking) ctl.setViewHover([]); }}>
+<div class="plan-pane" class:mini data-plan-scope onpointerdowncapture={onPickDown} onpointerup={onPickUp} onpointermove={onPickMove} onpointerleave={() => { if (picking) { pickAt = null; ctl.setViewHover([]); } }}>
+	{#if pickChip}
+		<div class="pick-chip" style="left: {pickChip.x + 14}px; top: {pickChip.y + 14}px">{pickChip.text}</div>
+	{/if}
 	{#if toolbar && !ro}
 		<div class="surface-row">
 			<SurfaceSwitcher surface={ctl.surface} surfaces={ctl.surfaces} onSelect={ctl.setSurface} />
@@ -696,6 +714,19 @@
 {/if}
 
 <style>
+	/* What a click would select, beside the pointer (the 3D view's chip) */
+	.pick-chip {
+		position: fixed;
+		z-index: 20;
+		padding: 2px 6px;
+		background: color-mix(in srgb, var(--color-bg-secondary) 90%, transparent);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm, 4px);
+		color: var(--color-text);
+		font-size: 0.75rem;
+		white-space: nowrap;
+		pointer-events: none;
+	}
 	.plan-pane {
 		flex: 1 1 auto;
 		min-width: 0;

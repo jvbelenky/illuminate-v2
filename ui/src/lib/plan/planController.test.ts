@@ -802,6 +802,14 @@ describe('picking from a view in the summary', () => {
     expect(ctl.viewHitsAt(2, 2, 0.2)).toEqual([]);
   });
 
+  test('on a 2D wall view: the lamp where it is drawn on that wall', () => {
+    const { ctl } = setup();
+    ctl.setSurface('wall:0');
+    // wall:0 runs (0,0) to (6,0): the lamp at (2, 2, 2.5) is drawn at canvas (6 - 2, 2.5)
+    expect(ctl.viewHitsAt(4, 2.5, 0.1)).toEqual([{ type: 'lamp', id: 'lamp-1' }]);
+    expect(ctl.viewHitsAt(1, 1, 0.1)).toEqual([]);
+  });
+
   test('on the 2D floor view: a lamp within reach, and the zones whose outline holds the point', () => {
     const { ctl } = setup();
     // The lamp is at (2, 2); the plane covers the room

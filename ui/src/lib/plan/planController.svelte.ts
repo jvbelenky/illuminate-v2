@@ -288,7 +288,7 @@ export class PlanController {
         const o = obstacleByKey.get(st.id)!;
         const d = sdrag && sdrag.id === st.id ? sdrag : null;
         const vertices = st.rect.map(([a, u]) => wallToCanvas(a, u, seg)).map(([x, y]): Vertex => [x + (d?.dx ?? 0), y + (d?.dy ?? 0)]);
-        return { id: st.id, vertices, name: o.name, opacity: st.opacity, selected: this.onObstacles && o.id === this.selectedId, disabled: !o.enabled, inert: st.opacity < WALL_DRAGGABLE_OPACITY };
+        return { id: st.id, vertices, name: o.name, opacity: st.opacity, selected: (this.onObstacles || this.context === 'view') && o.id === this.selectedId, disabled: !o.enabled, inert: st.opacity < WALL_DRAGGABLE_OPACITY };
       }),
       labels: neighbourLabels(vertices, w),
       planes: this.userZones
@@ -839,14 +839,30 @@ export class PlanController {
     this.viewHover = { hit: next, index: ordered.findIndex((h) => h.type === next.type && h.id === next.id), count: ordered.length };
     this.hoveredItem = { kind: kind[next.type], id: next.id };
   };
-  /** Everything at a floor-plan point (canvas units), within `tol` of a lamp or a calc point: for a click or the pointer on the 2D view. */
+  /**
+   * Everything at a point of the 2D view (canvas units), within `tol` of a lamp or a calc point: for a
+   * click or the pointer there. On the floor or ceiling view the footprints holding the point; on a wall
+   * view the lamps, structures and wall planes as they are drawn on it.
+   */
   viewHitsAt = (x: number, y: number, tol: number): ViewHit[] => {
-    if (this.context !== 'view' || this.surface !== 'floor') return [];
+    if (this.context !== 'view') return [];
     const scene = this.scene();
     const near = (px: number | undefined, py: number | undefined) => px !== undefined && py !== undefined && Math.hypot(px - x, py - y) <= tol;
     const hits: ViewHit[] = [];
+    const wall = this.wallView;
+    if (wall) {
+      for (const l of wall.lamps) if (near(l.x, l.y)) hits.push({ type: 'lamp', id: l.id });
+      for (const sh of wall.shapes) {
+        const o = this.obstacles.find((d) => d.key === sh.id);
+        if (o?.id && sh.vertices.length >= 3 && pointInPolygon(sh.vertices, x, y)) hits.push({ type: 'object', id: o.id });
+      }
+      for (const p of wall.planes) if (!this.isHidden('zones', p.id) && p.vertices.length >= 3 && pointInPolygon(p.vertices, x, y)) hits.push({ type: 'zone', id: p.id });
+      return hits;
+    }
+    const onFloor = this.surface === 'floor';
     for (const l of scene.lamps) if (!this.isHidden('lamps', l.id) && near(l.x, l.y)) hits.push({ type: 'lamp', id: l.id });
-    for (const o of this.obstacles) if (o.id && !this.isHidden('objects', o.id) && o.vertices.length >= 3 && pointInPolygon(o.vertices, x, y)) hits.push({ type: 'object', id: o.id });
+    // Structures stand on the floor: the ceiling view leaves them out
+    if (onFloor) for (const o of this.obstacles) if (o.id && !this.isHidden('objects', o.id) && o.vertices.length >= 3 && pointInPolygon(o.vertices, x, y)) hits.push({ type: 'object', id: o.id });
     for (const z of scene.zones) {
       if (this.isHidden('zones', z.id)) continue;
       if (z.type === 'point') {

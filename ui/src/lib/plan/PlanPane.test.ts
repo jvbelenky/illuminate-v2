@@ -909,6 +909,27 @@ describe('PlanPane', () => {
       expect(container.querySelector('line.aim-line')).not.toBeNull();
     });
 
+    it('in the summary a click on the 2D view selects the lamp under it, a chip names what the pointer is over, and a drag selects nothing', async () => {
+      const calls: unknown[][] = [];
+      const { container, ctl } = mount({ calls, lamps: [lamp] as any, context: 'view', readonly: true });
+      const plan = stubPlan(container);
+      const [x, y] = px(plan, 2, 2);
+      await fireEvent.pointerMove(plan, { clientX: x, clientY: y });
+      expect(container.querySelector('.pick-chip')?.textContent).toBe('Beacon');
+      await fireEvent.pointerDown(plan, { clientX: x, clientY: y, button: 0, pointerId: 1 });
+      await fireEvent.pointerUp(plan, { clientX: x, clientY: y, button: 0, pointerId: 1 });
+      expect(ctl.viewSelection).toEqual({ type: 'lamp', id: 'lamp-7' });
+      // Nothing else there: the next click lets go, and the chip goes with it
+      await fireEvent.pointerDown(plan, { clientX: x, clientY: y, button: 0, pointerId: 1 });
+      await fireEvent.pointerUp(plan, { clientX: x, clientY: y, button: 0, pointerId: 1 });
+      expect(ctl.viewSelection).toBeNull();
+      // A press that travels pans the view
+      await fireEvent.pointerDown(plan, { clientX: x, clientY: y, button: 0, pointerId: 1 });
+      await fireEvent.pointerUp(plan, { clientX: x + 30, clientY: y, button: 0, pointerId: 1 });
+      expect(ctl.viewSelection).toBeNull();
+      expect(callsOf(calls, 'updateLamp')).toHaveLength(0);
+    });
+
     it('the ribbon is greyed out with no lamp selected; with one selected Move is lit', async () => {
       const none = render(Harness, { props: { ...baseProps, context: 'lamps' } });
       for (const name of ['Move', 'Aim', 'Copy', 'Delete']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
