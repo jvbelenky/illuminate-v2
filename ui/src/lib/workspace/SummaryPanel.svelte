@@ -15,6 +15,8 @@
 	import { unitAbbrev } from '$lib/utils/unitConversion';
 	import { displayQuantity } from '$lib/utils/formatting';
 	import type { CalcZone, LampInstance } from '$lib/types/project';
+	import { results } from '$lib/stores/project';
+	import { requestPlot } from '$lib/stores/plotRequest';
 	import type { PlanScene, PlanActions } from '$lib/plan/planActions';
 	import type { EditorStage, RoomPart } from './editorNav';
 
@@ -28,9 +30,18 @@
 		onSelectZone?: (id: string) => void;
 		onSelectLamp?: (id: string) => void;
 		onSelectObject?: (id: string) => void;
+		/** A lamp row's details button: open that lamp's details window. Without it the rows have none. */
+		onLampDetails?: (id: string) => void;
 	}
 
-	let { scene, actions, onEdit, onHover = () => {}, onSelectZone = () => {}, onSelectLamp = () => {}, onSelectObject = () => {} }: Props = $props();
+	let { scene, actions, onEdit, onHover = () => {}, onSelectZone = () => {}, onSelectLamp = () => {}, onSelectObject = () => {}, onLampDetails }: Props = $props();
+
+	/** A zone's plot window needs its results: a point's value, a plane's or volume's grid. */
+	function plottable(z: CalcZone): boolean {
+		const r = $results?.zones?.[z.id];
+		if (!r || z.enabled === false) return false;
+		return z.type === 'point' ? r.statistics?.mean != null : !!r.values;
+	}
 
 	const SECTIONS: { edit: string; label: string }[] = [
 		{ edit: 'room:floorplan', label: 'Room' },
@@ -160,6 +171,9 @@
 							onRename={() => {}}
 							onToggleHidden={() => actions.setHidden('lamps', l.id, !scene.hidden.lamps.has(l.id))}
 							onToggleEnabled={() => actions.updateLamp(l.id, { enabled: !(l.enabled !== false) })}
+							onDetails={onLampDetails ? () => onLampDetails(l.id) : undefined}
+							detailsLabel="Details"
+							detailsDisabled={!fixtureName(l)}
 							onHover={(on) => onHover('lamps', l.id, on)}
 						>
 							{#snippet lead()}
@@ -183,6 +197,10 @@
 							onRename={() => {}}
 							onToggleHidden={() => actions.setHidden('zones', z.id, !scene.hidden.zones.has(z.id))}
 							onToggleEnabled={() => actions.updateZone(z.id, { enabled: !(z.enabled !== false) })}
+							onDetails={() => requestPlot(z.id)}
+							detailsLabel="Show plot"
+							detailsIcon="plot"
+							detailsDisabled={!plottable(z)}
 							onHover={(on) => onHover('zones', z.id, on)}
 						>
 							{#snippet lead()}<CalcTypeIllustration type={iconOf(z)} size={16} />{/snippet}
@@ -208,6 +226,10 @@
 									onRename={() => {}}
 									onToggleHidden={() => actions.setHidden('zones', z.id, !scene.hidden.zones.has(z.id))}
 									onToggleEnabled={() => actions.updateZone(z.id, { enabled: !(z.enabled !== false) })}
+									onDetails={() => requestPlot(z.id)}
+									detailsLabel="Show plot"
+									detailsIcon="plot"
+									detailsDisabled={!plottable(z)}
 									onHover={(on) => onHover('zones', z.id, on)}
 								>
 									{#snippet lead()}<CalcTypeIllustration type={iconOf(z)} size={16} />{/snippet}

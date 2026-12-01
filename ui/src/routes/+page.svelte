@@ -83,6 +83,8 @@
 	let showCeilingDesigner = $state(false);
 	let showAuditModal = $state(false);
 	let advancedSettingsLampId = $state<string | null>(null);
+	// The tab it opens on: the audit and the results send it to Scaling, the summary's Details to Info
+	let advancedSettingsTab = $state<'scaling' | 'info'>('scaling');
 	let showExploreDataModal = $state(false);
 	let showSpectrumViewer = $state(false);
 	let showExportModal = $state(false);
@@ -1282,7 +1284,7 @@
 	{#snippet editorColumn()}
 		{#if $workspaceUi.mode === 'summary'}
 			<div class="summary-host">
-				<SummaryPanel scene={planScene} actions={planActions} onEdit={editFromSummary} onSelectZone={(id) => openStep('zones', undefined, () => plan.selectZone(id))} onSelectLamp={(id) => openStep('lamps', undefined, () => plan.selectLamp(id))} onSelectObject={(id) => openStep('room', 'structures', () => plan.selectObstacle(id))} onHover={plan.hoverItem} />
+				<SummaryPanel scene={planScene} actions={planActions} onEdit={editFromSummary} onLampDetails={(id) => { if (!restoreByTitle('Advanced Lamp Settings')) { advancedSettingsTab = 'info'; advancedSettingsLampId = id; } }} onSelectZone={(id) => openStep('zones', undefined, () => plan.selectZone(id))} onSelectLamp={(id) => openStep('lamps', undefined, () => plan.selectLamp(id))} onSelectObject={(id) => openStep('room', 'structures', () => plan.selectObstacle(id))} onHover={plan.hoverItem} />
 			</div>
 		{:else}
 			<div class="editor-host" data-plan-scope>
@@ -1455,9 +1457,9 @@
 {#if advancedSettingsLampId}
 	<AdvancedLampSettingsModal
 		initialLampId={advancedSettingsLampId}
-		initialTab="scaling"
+		initialTab={advancedSettingsTab}
 		room={$room}
-		onClose={() => advancedSettingsLampId = null}
+		onClose={() => { advancedSettingsLampId = null; advancedSettingsTab = 'scaling'; }}
 		onUpdate={(updatedSettings) => {
 			if (updatedSettings && advancedSettingsLampId) {
 				project.updateLampFromAdvanced(advancedSettingsLampId, {

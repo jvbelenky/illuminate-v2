@@ -29,6 +29,11 @@
 		onDelete?: () => void;
 		copyDisabled?: boolean;
 		deleteDisabled?: boolean;
+		/** With it the row has a details button before its toggles: a zone's plot window, a lamp's details window. */
+		onDetails?: () => void;
+		detailsLabel?: string;
+		detailsIcon?: 'plot' | 'info';
+		detailsDisabled?: boolean;
 		/** The pointer entered (true) or left (false) the row. */
 		onHover?: (hovered: boolean) => void;
 		/** Wavelength dot or type icon. */
@@ -37,7 +42,7 @@
 		children?: Snippet;
 	}
 
-	let { id, name, subtitle, italicSubtitle = false, renamable = true, open, selected = false, hidden, enabled = true, onToggleOpen, onRename, onToggleHidden, onToggleEnabled, onCopy, onDelete, copyDisabled = false, deleteDisabled = false, onHover, lead, children }: Props = $props();
+	let { id, name, subtitle, italicSubtitle = false, renamable = true, open, selected = false, hidden, enabled = true, onToggleOpen, onRename, onToggleHidden, onToggleEnabled, onCopy, onDelete, copyDisabled = false, deleteDisabled = false, onDetails, detailsLabel = 'Details', detailsIcon = 'info', detailsDisabled = false, onHover, lead, children }: Props = $props();
 
 	const label = $derived(name || id);
 
@@ -125,6 +130,20 @@
 		<span class="divider" aria-hidden="true"></span>
 		{/if}
 		<span class="toggles">
+		{#if onDetails}
+		<button type="button" class="icon-toggle details" disabled={detailsDisabled} onclick={(e) => { e.stopPropagation(); onDetails(); }} aria-label="{detailsLabel}: {label}" title={detailsLabel}>
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				{#if detailsIcon === 'plot'}
+					<path d="M3 3v18h18" />
+					<path d="M7 15l4-5 3 3 5-7" />
+				{:else}
+					<circle cx="12" cy="12" r="10" />
+					<line x1="12" y1="11" x2="12" y2="17" />
+					<line x1="12" y1="7.5" x2="12" y2="7.5" />
+				{/if}
+			</svg>
+		</button>
+		{/if}
 		<button
 			type="button"
 			class="icon-toggle"
@@ -329,6 +348,14 @@
 		border-color: var(--color-primary);
 		color: var(--color-primary);
 	}
+	/* The details button opens a window: the text colour, never the toggles' pressed red */
+	.icon-toggle.details {
+		color: var(--color-text);
+	}
+	.icon-toggle.details:hover:not(:disabled) {
+		background: var(--color-btn-fill-hover);
+	}
+	.icon-toggle.details:disabled,
 	.action:disabled {
 		opacity: 0.4;
 		cursor: default;

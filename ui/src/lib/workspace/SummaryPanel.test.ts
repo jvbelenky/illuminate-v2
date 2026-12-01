@@ -5,6 +5,8 @@ import { defaultRoom, type CalcZone, type LampInstance, type SceneObject } from 
 import type { PlanScene, PlanActions } from '$lib/plan/planActions';
 import { get } from 'svelte/store';
 import { userSettings } from '$lib/stores/settings';
+import { project } from '$lib/stores/project';
+import { plotRequest } from '$lib/stores/plotRequest';
 
 afterEach(cleanup);
 
@@ -80,6 +82,31 @@ describe('SummaryPanel', () => {
     await fireEvent.click(screen.getByText('Beacon'));
     expect(onEdit).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Rename Beacon')).toBeNull();
+  });
+
+  it('rows have a details button before the eye: a lamp opens its details, a zone its plot once it has results', async () => {
+    project.setResults(undefined as never);
+    const onLampDetails = vi.fn();
+    const noFixture = { ...lamp, id: 'lamp-2', name: 'Bare', preset_id: undefined } as unknown as LampInstance;
+    const { onSelectZone } = setup({ lamps: [lamp, noFixture] }, {}, { onLampDetails });
+    await fireEvent.click(screen.getByRole('button', { name: 'Details: Beacon' }));
+    expect(onLampDetails).toHaveBeenCalledWith('lamp-1');
+    // A lamp with no fixture has nothing to show yet
+    expect((screen.getByRole('button', { name: 'Details: Bare' }) as HTMLButtonElement).disabled).toBe(true);
+    const plot = screen.getByRole('button', { name: 'Show plot: Floor' }) as HTMLButtonElement;
+    expect(plot.disabled).toBe(true);
+    project.setResults({
+      calculatedAt: new Date().toISOString(),
+      zones: { 'zone-1': { zone_id: 'zone-1', zone_name: 'Floor', zone_type: 'plane', statistics: { min: 1, max: 2, mean: 1.5, std: 0.1 }, value_units: 'µW/cm²', values: [[1, 2], [1, 2]] } },
+    } as never);
+    await vi.waitFor(() => expect(plot.disabled).toBe(false));
+    plotRequest.set(null);
+    await fireEvent.click(plot);
+    expect(get(plotRequest)).toBe('zone-1');
+    // The button does its own thing: the row is not opened for editing
+    expect(onSelectZone).not.toHaveBeenCalled();
+    plotRequest.set(null);
+    project.setResults(undefined as never);
   });
 
   it('standard zones fold away under "Standard zones enabled"', async () => {
