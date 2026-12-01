@@ -68,11 +68,11 @@
 		];
 	}
 
-	/** A lamp's or a calc point's tools: Move (what a drag does, so lit unless Aim is armed), Aim (armed for the next drag), Copy and Delete. */
+	/** A lamp's or a calc point's tools: Move (what a drag does, so lit unless Aim is on), Aim (on until switched off), Copy and Delete. All off with nothing selected. */
 	function markerTools(copy: () => void, remove: () => void, armDisabled: boolean, actDisabled: boolean): Tool[] {
 		return [
 			{ label: 'Move', glyph: 'move', title: 'Move (M)', onclick: () => ctl.inCanvas(() => ctl.toggleTool('move')), disabled: armDisabled, pressed: !armDisabled && ctl.activeTool !== 'aim' },
-			{ label: 'Aim', glyph: 'aim', title: 'Aim (A)', onclick: () => ctl.inCanvas(() => ctl.toggleTool('aim')), disabled: armDisabled, pressed: ctl.activeTool === 'aim' },
+			{ label: 'Aim', glyph: 'aim', title: 'Aim (A)', onclick: () => ctl.inCanvas(() => ctl.toggleTool('aim')), disabled: armDisabled, pressed: !armDisabled && ctl.activeTool === 'aim' },
 			{ label: 'Copy', glyph: 'copy', title: COPY, onclick: copy, disabled: actDisabled },
 			{ label: 'Delete', glyph: 'trash', title: DELETE, onclick: remove, disabled: actDisabled }
 		];
@@ -91,7 +91,7 @@
 		}
 		if (ctl.onLamps) {
 			const none = !lamps.length || !ctl.liveLampIds.length;
-			return markerTools(ctl.copySelectedLamps, ctl.deleteSelectedLamps, !lamps.length, none);
+			return markerTools(ctl.copySelectedLamps, ctl.deleteSelectedLamps, none, none);
 		}
 		if (ctl.onCeiling) {
 			if (!ctl.drawing && ctl.selectedCeilingItem) {

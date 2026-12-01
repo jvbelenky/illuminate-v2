@@ -498,3 +498,15 @@
 	color: var(--color-on-highlight);
 	font-weight: 600;
 }
+
+/* The panel's foot: the zone's plot window, as the results panel's Show Plot */
+.zone-panel .zp-foot {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: var(--spacing-sm);
+}
+.zone-panel .zp-foot .show-plot {
+	padding: 2px 10px;
+	font-size: 0.82rem;
+	white-space: nowrap;
+}

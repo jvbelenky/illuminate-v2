@@ -753,12 +753,13 @@ describe('PlanPane', () => {
       expect(ups.b.x).toBeCloseTo(2.5, 6);
       expect(ups.c.x).toBeCloseTo(5.5, 6);
       const [ex, ey] = px(plan, 4, 0.5);
+      // A click on empty space leaves the lamps selected; Escape lets them go
       await fireEvent.pointerDown(plan, { clientX: ex, clientY: ey, button: 0, pointerId: 3 });
       await fireEvent.pointerUp(plan, { pointerId: 3 });
-      expect(ctl.selectedLampIds).toHaveLength(0);
+      expect([...ctl.selectedLampIds].sort()).toEqual(['a', 'b', 'c']);
     });
 
-    it('Aim points every selected lamp at where the drag ends', async () => {
+    it('Aim points every selected lamp at where the drag ends, and stays on', async () => {
       const calls: unknown[][] = [];
       const two = [
         { ...lamp, id: 'a', name: 'A', x: 1, y: 1, aimx: 1, aimy: 1 },
@@ -766,10 +767,10 @@ describe('PlanPane', () => {
       ];
       const { container, ctl } = mount({ calls, lamps: two as any, context: 'lamps' });
       const plan = stubPlan(container);
-      await fireEvent.click(screen.getByRole('button', { name: 'Aim' }));
-      expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('true');
       ctl.selectedLampIds = ['a', 'b'];
       await tick();
+      await fireEvent.click(screen.getByRole('button', { name: 'Aim' }));
+      expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('true');
       const [ax, ay] = px(plan, 1, 1);
       const [tx, ty] = px(plan, 3, 3);
       await fireEvent.pointerDown(screen.getByRole('button', { name: 'Lamp A' }), { clientX: ax, clientY: ay, button: 0, pointerId: 1 });
@@ -782,7 +783,7 @@ describe('PlanPane', () => {
         expect(partial.aimy).toBeCloseTo(3, 6);
       }
       await tick();
-      expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('false');
+      expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('true');
     });
 
     it('Move is lit from the start; clicked, one drag on empty space moves the selection', async () => {
@@ -908,13 +909,20 @@ describe('PlanPane', () => {
       expect(container.querySelector('line.aim-line')).not.toBeNull();
     });
 
-    it('the ribbon is greyed out with no lamps; with lamps Move is lit', () => {
+    it('the ribbon is greyed out with no lamp selected; with one selected Move is lit', async () => {
       const none = render(Harness, { props: { ...baseProps, context: 'lamps' } });
       for (const name of ['Move', 'Aim', 'Copy', 'Delete']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
       none.unmount();
-      render(Harness, { props: { ...baseProps, lamps: [lamp] as any, context: 'lamps' } });
+      const { ctl } = mount({ lamps: [lamp] as any, context: 'lamps' });
+      // A lamp in the room but none selected: nothing to move or aim
+      for (const name of ['Move', 'Aim', 'Copy', 'Delete']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+      ctl.toggleTool('aim');
+      expect(ctl.activeTool).toBeNull();
+      ctl.selectLamp('lamp-7');
+      await tick();
       const move = screen.getByRole('button', { name: 'Move' }) as HTMLButtonElement;
       expect(move.disabled).toBe(false);
+      expect((screen.getByRole('button', { name: 'Aim' }) as HTMLButtonElement).disabled).toBe(false);
       expect(move.getAttribute('aria-pressed')).toBe('true');
       expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('false');
     });

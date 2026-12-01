@@ -24,6 +24,7 @@ vi.mock('$lib/stores/lampLibrary', async () => {
 import { project } from '$lib/stores/project';
 import { pickMode, pickResult } from '$lib/stores/pickMode';
 import { get } from 'svelte/store';
+import { plotRequest } from '$lib/stores/plotRequest';
 import { MAX_NUMERIC_VOLUME_POINTS } from '$lib/utils/calculations';
 
 const room = { ...defaultRoom(), x: 6, y: 4, z: 2.7, precision: 2 };
@@ -87,6 +88,23 @@ describe('ZonePanel', () => {
     expect(fit.checked).toBe(true);
     await fireEvent.click(fit);
     expect(spy).toHaveBeenLastCalledWith('zone-1', { fit_room: false, x1: 0, x2: 6, y1: 0, y2: 4, vertices: undefined });
+  });
+
+  it('Show plot at the foot of the panel: off until the zone has results, then it asks for its plot window', async () => {
+    project.setResults(undefined as never);
+    renderPanel(floorPlane);
+    const btn = screen.getByRole('button', { name: 'Show plot' }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    project.setResults({
+      calculatedAt: new Date().toISOString(),
+      zones: { 'zone-1': { zone_id: 'zone-1', zone_name: 'Floor plane', zone_type: 'plane', statistics: { min: 1, max: 2, mean: 1.5, std: 0.1 }, value_units: 'µW/cm²', values: [[1, 2], [1, 2]] } },
+    } as never);
+    await vi.waitFor(() => expect(btn.disabled).toBe(false));
+    plotRequest.set(null);
+    await fireEvent.click(btn);
+    expect(get(plotRequest)).toBe('zone-1');
+    plotRequest.set(null);
+    project.setResults(undefined as never);
   });
 
   it('Fit to room switched on refits the plane to the room', async () => {

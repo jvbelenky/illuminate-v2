@@ -4,7 +4,8 @@
 	// mirrored local state), so a change made elsewhere shows at once. Copy,
 	// Delete and closing belong to the plan toolbar, the keys and the row header.
 	import { onDestroy } from 'svelte';
-	import { project } from '$lib/stores/project';
+	import { project, results } from '$lib/stores/project';
+	import { requestPlot } from '$lib/stores/plotRequest';
 	import { pickResult } from '$lib/stores/pickMode';
 	import type { CalcZone, RoomConfig } from '$lib/types/project';
 	import type { PlanController } from '$lib/plan/planController.svelte';
@@ -50,6 +51,13 @@
 	});
 
 	const axes = $derived(zone.type === 'volume' ? ['X', 'Y', 'Z'] : ['X', 'Y']);
+
+	// The zone's plot window needs its results: a point's value, a plane's or volume's grid
+	const plottable = $derived.by(() => {
+		const r = $results?.zones?.[zone.id];
+		if (!r || zone.enabled === false) return false;
+		return zone.type === 'point' ? r.statistics?.mean != null : !!r.values;
+	});
 </script>
 
 <div class="zone-panel" data-testid="zone-panel">
@@ -62,4 +70,7 @@
 	{:else}
 		<PointFields {zone} {room} {commit} />
 	{/if}
+	<div class="zp-foot">
+		<button type="button" class="secondary show-plot" disabled={!plottable} title={plottable ? undefined : 'Calculate first'} onclick={() => requestPlot(zone.id)}>Show plot</button>
+	</div>
 </div>

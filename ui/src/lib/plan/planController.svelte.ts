@@ -158,8 +158,10 @@ export class PlanController {
   /** Run a tool that works on the 2D canvas (the edit strip in 3D brings the 2D view up first). */
   inCanvas = (run: () => void) => this.withCanvas(run);
 
-  // --- One-shot edit-strip tools: a button arms one, the next canvas gesture
-  // does it, and the canvas goes back to Pan or Zoom. Again, or Escape, cancels.
+  // --- Edit-strip tools. Move grid and Move are one-shot: a button arms one,
+  // the next canvas gesture does it, and the canvas goes back to Pan or Zoom.
+  // Aim stays on, gesture after gesture, until Move, Aim again or Escape.
+  // Again, or Escape, cancels.
   activeTool = $state<StripTool | null>(null);
   /** A gesture the active tool started: its pointer-up ends the tool. */
   #toolGesture = false;
@@ -182,12 +184,20 @@ export class PlanController {
       return;
     }
     if (this.drawing || (t === 'grid' && !this.tilesActive)) return;
+    // Move and Aim act on the selected lamps (or the selected calc point): without one there is nothing to arm
+    if (t !== 'grid' && this.onLamps && !this.liveLampIds.length) return;
     this.activeTool = t;
   };
   endTool = () => {
     this.activeTool = null;
     this.#toolGesture = false;
   };
+  /** A tool's gesture is over: one-shot tools go off, Aim stays on for the next one. */
+  private endToolGesture() {
+    if (!this.#toolGesture) return;
+    if (this.activeTool === 'aim') this.#toolGesture = false;
+    else this.endTool();
+  }
   /** An edit settled on the canvas (a corner, a move, a resize or a turn): apply it. */
   onCanvasEdit = () => {
     this.commitDraft();
@@ -202,9 +212,15 @@ export class PlanController {
     } else if (t === 'move' || t === 'aim') {
       // The selected lamps, or the selected calc point
       const ids = this.onLamps ? this.liveLampIds : this.selectedPoint ? [this.selectedPoint.id] : [];
-      if (ids.length) {
+      if (!ids.length) {
+        // Nothing left to move or aim (the selection went away): the tool goes with it
+        this.endTool();
+        return false;
+      }
+      {
         const part = t === 'aim' && !this.onWall ? 'aimAt' : 'body';
-        this.markerDrag = { id: ids[0], part, start: canvas.pointerToRoom(event), dx: 0, dy: 0, target: null, group: [...ids] };
+        // Aim: the press itself is a target, so a plain click aims there (a drag moves it on)
+        this.markerDrag = { id: ids[0], part, start: canvas.pointerToRoom(event), dx: 0, dy: 0, target: part === 'aimAt' ? this.snappedPointer(event) : null, group: [...ids] };
       }
     }
     this.#toolGesture = true;
@@ -1318,12 +1334,11 @@ export class PlanController {
     this.marquee = { a, b: a, add: event.shiftKey };
     return true;
   };
-  /** A press on empty canvas deselects everything. */
+  /** A press on empty canvas deselects everything, except lamps: a lamp stays selected (Escape or its row lets it go). */
   onBackgroundPointerDown = () => {
     this.planSelected = false;
     if (this.onCeiling) this.selectCeilingItem(null);
     if (this.onObstacles) this.selectObstacle(null);
-    if (this.onLamps) this.selectLamp(null);
     if (this.onZones) this.selectZone(null);
   };
   endMarquee = () => {
@@ -2095,7 +2110,7 @@ export class PlanController {
     this.imageDrag = null;
     if (moved) this.actions.setPlacement(moved);
     this.dragPlacement = null;
-    if (this.#toolGesture) this.endTool();
+    this.endToolGesture();
   };
 
   /** A second finger landed mid-drag: drop the drag in flight without applying it. */
@@ -2107,7 +2122,7 @@ export class PlanController {
     this.gridDrag = null;
     this.imageDrag = null;
     this.dragPlacement = null;
-    if (this.#toolGesture) this.endTool();
+    this.endToolGesture();
   };
 
   handleUnitsChange = (event: Event) => this.setUnits((event.target as HTMLSelectElement).value as LengthUnit);

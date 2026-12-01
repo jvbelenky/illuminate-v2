@@ -917,6 +917,10 @@ describe('one-shot edit-strip tools', () => {
     expect(ctl.toolCursor).toBe('crosshair');
     ctl.drawing = false;
     ctl.setContext('lamps');
+    // Nothing selected: nothing to aim
+    ctl.toggleTool('aim');
+    expect(ctl.activeTool).toBeNull();
+    ctl.selectLamp('lamp-1');
     ctl.toggleTool('aim');
     expect(ctl.toolCursor).toBe('crosshair');
     ctl.setContext('obstacles');
@@ -1414,7 +1418,7 @@ describe('a calc point moves and aims as a lamp', () => {
     expect(ctl.activeTool).toBeNull();
   });
 
-  test('Aim armed: the point aims where the drag ends, from anywhere or from the point itself', () => {
+  test('Aim on: the point aims where each drag ends, from anywhere or from the point itself, and Aim stays on', () => {
     const { ctl, actions } = setup();
     ctl.toggleTool('aim');
     expect(ctl.toolCursor).toBe('crosshair');
@@ -1423,14 +1427,30 @@ describe('a calc point moves and aims as a lamp', () => {
     expect(ctl.markerView(ctl.markers[0])).toEqual({ x: 2, y: 1, ax: 0.5, ay: 3.5 });
     ctl.onHostPointerUp();
     expect(actions.updateZone).toHaveBeenLastCalledWith('p1', { aim_x: 0.5, aim_y: 3.5 });
-    expect(ctl.activeTool).toBeNull();
-    ctl.toggleTool('aim');
+    expect(ctl.activeTool).toBe('aim');
     ctl.onMarkerPointerDown(ptr(2, 1), 'p1', 'body');
     ctl.onHostMove(ptr(6, 1));
     ctl.onHostPointerUp();
     expect(actions.updateZone).toHaveBeenLastCalledWith('p1', { aim_x: 6, aim_y: 1 });
     expect(actions.updateZone).toHaveBeenCalledTimes(2);
+    expect(ctl.activeTool).toBe('aim');
+    // Escape, Aim again or Move goes back to moving
+    expect(ctl.onEscapeKey()).toBe(true);
     expect(ctl.activeTool).toBeNull();
+    expect(ctl.selectedPoint?.id).toBe('p1');
+  });
+
+  test('Aim on: each plain click anywhere aims the point there', () => {
+    const { ctl, actions } = setup();
+    ctl.toggleTool('aim');
+    expect(ctl.onBackgroundDragStart(ptr(5, 3.5))).toBe(true);
+    ctl.onHostPointerUp();
+    expect(actions.updateZone).toHaveBeenCalledTimes(1);
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { aim_x: 5, aim_y: 3.5 });
+    expect(ctl.activeTool).toBe('aim');
+    expect(ctl.onBackgroundDragStart(ptr(1, 2))).toBe(true);
+    ctl.onHostPointerUp();
+    expect(actions.updateZone).toHaveBeenLastCalledWith('p1', { aim_x: 1, aim_y: 2 });
   });
 
   test('aiming a point at itself (same height) is refused', () => {

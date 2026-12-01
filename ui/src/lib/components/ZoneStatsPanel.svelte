@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { buildExploreZoneOptions } from '$lib/utils/exploreZones';
 	import { zones, results, room, lamps, project, stateHashes, lampsStale, roomStale, isZoneStale, fetchStateHashesDebounced } from '$lib/stores/project';
+	import { plotRequest } from '$lib/stores/plotRequest';
 	import { ROOM_DEFAULTS, type CalcZone, type ZoneResult, type CheckLampsResult, type LampComplianceResult, type SafetyWarning } from '$lib/types/project';
 	import { TLV_LIMITS, OZONE_WARNING_THRESHOLD_PPB, standardFamily } from '$lib/constants/safety';
 	import { formatValue } from '$lib/utils/formatting';
@@ -482,6 +484,17 @@ values: result.values as number[][][],
 			.filter((z) => z.enabled !== false && (z.type === 'point' ? hasResults(z.id) : !!getZoneResult(z.id)?.values))
 			.map((z) => ({ id: z.id, name: getZoneName(z) }))
 	);
+
+	// Show plot asked for from the zone editor: open that zone's plot window here
+	$effect(() => {
+		const id = $plotRequest;
+		if (!id) return;
+		plotRequest.set(null);
+		untrack(() => {
+			const zone = $zones.find((z) => z.id === id);
+			if (zone) handleShowPlot(zone, getZoneName(zone));
+		});
+	});
 
 	/** Show another zone in place of the open plot window. */
 	function switchPlotZone(zoneId: string) {

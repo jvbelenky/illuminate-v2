@@ -65,6 +65,7 @@
 	import { zoneValueFactor } from '$lib/utils/calculations';
 	import { performCalculation } from '$lib/utils/calculate';
 	import { pickMode } from '$lib/stores/pickMode';
+	import { plotRequest } from '$lib/stores/plotRequest';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import LampManagerModal from '$lib/components/LampManagerModal.svelte';
 	import { lampLibrary, customLamps } from '$lib/stores/lampLibrary';
@@ -361,6 +362,10 @@
 	function revealResults() {
 		if (dock.minimized.includes('results')) setDock(toggleMinimized(dock, 'results'));
 	}
+	// A plot asked for from the zone editor opens from the results panel: bring it back if minimized
+	$effect(() => {
+		if ($plotRequest) untrack(revealResults);
+	});
 	const dockTitles = $derived<Record<DockPanelId, string>>({
 		editor: $workspaceUi.mode === 'summary' ? 'Summary' : 'Editor',
 		results: 'Results',
