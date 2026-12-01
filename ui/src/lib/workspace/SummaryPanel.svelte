@@ -3,6 +3,7 @@
 	// under a section heading (plain text on a rule, with a chevron) that reopens the
 	// editor at that step. Rows are the editor's filled rows with nothing to open; only
 	// the eye and calculator work.
+	import { tick } from 'svelte';
 	import './parts/parts.css';
 	import ItemRow from './parts/ItemRow.svelte';
 	import CalcTypeIllustration from '$lib/components/CalcTypeIllustration.svelte';
@@ -30,11 +31,14 @@
 		onSelectZone?: (id: string) => void;
 		onSelectLamp?: (id: string) => void;
 		onSelectObject?: (id: string) => void;
+		/** The item picked in a view: its row is lit and brought into sight. */
+		selection?: { type: 'lamp' | 'zone' | 'object'; id: string } | null;
 		/** A lamp row's details button: open that lamp's details window. Without it the rows have none. */
 		onLampDetails?: (id: string) => void;
 	}
 
-	let { scene, actions, onEdit, onHover = () => {}, onSelectZone = () => {}, onSelectLamp = () => {}, onSelectObject = () => {}, onLampDetails }: Props = $props();
+	let { scene, actions, onEdit, onHover = () => {}, onSelectZone = () => {}, onSelectLamp = () => {}, onSelectObject = () => {}, onLampDetails, selection = null }: Props = $props();
+	const picked = (type: 'lamp' | 'zone' | 'object', id: string) => selection?.type === type && selection.id === id;
 
 	/** A zone's plot window needs its results: a point's value, a plane's or volume's grid. */
 	function plottable(z: CalcZone): boolean {
@@ -88,6 +92,14 @@
 	const zones = $derived(scene.zones.filter((z) => !z.isStandard));
 	const standardZones = $derived(scene.room.useStandardZones ? scene.zones.filter((z) => z.isStandard) : []);
 	let standardOpen = $state(false);
+	let panelEl = $state<HTMLElement | null>(null);
+	// A pick from a view shows its row: a standard zone's list opens for it
+	$effect(() => {
+		const sel = selection;
+		if (!sel) return;
+		if (sel.type === 'zone' && scene.zones.some((z) => z.id === sel.id && z.isStandard)) standardOpen = true;
+		tick().then(() => panelEl?.querySelector(`.editor-row[data-id="${CSS.escape(sel.id)}"]`)?.scrollIntoView?.({ block: 'nearest' }));
+	});
 
 	function fixtureName(l: LampInstance): string {
 		const key = fixtureKeyOf(l);
@@ -108,7 +120,7 @@
 	<EnableReflectionsDialog onEnable={reflToggle.enable} onCancel={reflToggle.cancel} />
 {/if}
 
-<div class="summary-panel">
+<div class="summary-panel" bind:this={panelEl}>
 	{#each SECTIONS as s (s.edit)}
 		<section class="summary-block">
 			<button type="button" class="summary-section" data-edit={s.edit} title="Edit {s.label.toLowerCase()}" onclick={() => open(s.edit)}>
@@ -143,6 +155,7 @@
 							id={o.id}
 							name={o.name || o.id}
 							open={false}
+							selected={picked('object', o.id)}
 							renamable={false}
 							hidden={scene.hidden.objects.has(o.id)}
 							enabled={o.enabled !== false}
@@ -164,6 +177,7 @@
 							subtitle={fixtureName(l)}
 							italicSubtitle
 							open={false}
+							selected={picked('lamp', l.id)}
 							renamable={false}
 							hidden={scene.hidden.lamps.has(l.id)}
 							enabled={l.enabled !== false}
@@ -190,6 +204,7 @@
 							id={z.id}
 							name={z.name || z.id}
 							open={false}
+							selected={picked('zone', z.id)}
 							renamable={false}
 							hidden={scene.hidden.zones.has(z.id)}
 							enabled={z.enabled !== false}
@@ -219,6 +234,7 @@
 									id={z.id}
 									name={z.name || z.id}
 									open={false}
+									selected={picked('zone', z.id)}
 									renamable={false}
 									hidden={scene.hidden.zones.has(z.id)}
 									enabled={z.enabled !== false}

@@ -58,6 +58,8 @@
 		onSurfaceClick?: (surfaces: Surface[]) => void;
 		/** What the pointer is over, for the parent (null when it leaves the room) */
 		onSurfaceHover?: (hover: SceneHover | null) => void;
+		/** The item the next click selects (the summary), named beside the pointer in place of the surface chip */
+		hoverLabel?: string | null;
 		/** The surface the 2D view shows: outlined in 3D, and where click cycling starts from */
 		viewedSurface?: Surface | null;
 		/** The editor context deciding what a click selects; null (the summary) picks nothing */
@@ -67,7 +69,7 @@
 		onUnitsChange?: (event: Event) => void;
 	}
 
-	let { room, lamps, zones = [], objects = [], zoneResults = {}, selectedLampIds = [], selectedZoneIds = [], selectedObjectIds = [], ceiling = null, selectedCeilingId = null, highlightedLampIds = [], highlightedZoneIds = [], highlightedObjectIds = [], visibleLampIds, visibleZoneIds, visibleObjectIds, labelledObjectIds = [], onLampClick, onZoneClick, onObjectClick, onCeilingItemClick, globalValueRange = null, isoScaleMap = {}, onIsoGeometryReady, onCaptureApiReady, mini = false, touch = false, onSurfaceClick, onSurfaceHover, viewedSurface = null, clickContext = null, units, onUnitsChange }: Props = $props();
+	let { room, lamps, zones = [], objects = [], zoneResults = {}, selectedLampIds = [], selectedZoneIds = [], selectedObjectIds = [], ceiling = null, selectedCeilingId = null, highlightedLampIds = [], highlightedZoneIds = [], highlightedObjectIds = [], visibleLampIds, visibleZoneIds, visibleObjectIds, labelledObjectIds = [], onLampClick, onZoneClick, onObjectClick, onCeilingItemClick, globalValueRange = null, isoScaleMap = {}, onIsoGeometryReady, onCaptureApiReady, mini = false, touch = false, onSurfaceClick, onSurfaceHover, hoverLabel = null, viewedSurface = null, clickContext = null, units, onUnitsChange }: Props = $props();
 
 	// Drag detection: suppress clicks that follow a drag (orbit/pan). The handlers
 	// stay attached in the mini view (Threlte registers them at creation) and do nothing there.
@@ -129,6 +131,10 @@
 	}
 	const chip = $derived.by(() => {
 		if (mini || !hover || pointerHeld || $pickMode || !viewerContainer) return null;
+		if (hoverLabel) {
+			const r = viewerContainer.getBoundingClientRect();
+			return { surface: null, text: hoverLabel, x: hover.x - r.left, y: hover.y - r.top };
+		}
 		const target = chooseClickTarget(hover.items, hover.surfaces, clickContext);
 		if (target?.kind !== 'surface') return null;
 		// Over a ceiling item the click opens the ceiling designer, not the next surface

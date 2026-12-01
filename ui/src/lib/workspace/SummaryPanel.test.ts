@@ -109,6 +109,17 @@ describe('SummaryPanel', () => {
     project.setResults(undefined as never);
   });
 
+  it('the item picked in a view has its row lit; a standard zone opens its list for it', async () => {
+    setup({}, {}, { selection: { type: 'lamp', id: 'lamp-1' } });
+    const row = (id: string) => document.querySelector(`.summary-panel .editor-row[data-id="${id}"]`);
+    expect(row('lamp-1')!.classList.contains('selected')).toBe(true);
+    expect(row('zone-1')!.classList.contains('selected')).toBe(false);
+    cleanup();
+    setup({}, {}, { selection: { type: 'zone', id: 'WholeRoomFluence' } });
+    await vi.waitFor(() => expect(row('WholeRoomFluence')).not.toBeNull());
+    expect(row('WholeRoomFluence')!.classList.contains('selected')).toBe(true);
+  });
+
   it('standard zones fold away under "Standard zones enabled"', async () => {
     setup({ zones: [std] }, { useStandardZones: true });
     const disc = screen.getByRole('button', { name: 'Standard zones enabled' });

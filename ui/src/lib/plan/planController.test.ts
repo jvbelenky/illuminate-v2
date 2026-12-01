@@ -742,6 +742,75 @@ describe('editing in a wall view', () => {
   });
 });
 
+describe('picking from a view in the summary', () => {
+  const plane = { id: 'zf', type: 'plane', name: 'Floor plane', ref_surface: 'xy', surface: 'floor', height: 1, x1: 0, x2: 6, y1: 0, y2: 4, isStandard: false } as unknown as CalcZone;
+  function setup() {
+    const r = make({ zones: [plane] });
+    r.ctl.setContext('view');
+    return r;
+  }
+
+  test('a click selects what is under it; again steps to the next thing there, then lets go', () => {
+    const { ctl, actions } = setup();
+    const hits = [{ type: 'zone' as const, id: 'zf' }, { type: 'lamp' as const, id: 'lamp-1' }];
+    ctl.viewPick(hits);
+    expect(ctl.viewSelection).toEqual({ type: 'lamp', id: 'lamp-1' });
+    expect(ctl.selectedLampIds).toEqual(['lamp-1']);
+    ctl.viewPick(hits);
+    expect(ctl.viewSelection).toEqual({ type: 'zone', id: 'zf' });
+    expect(ctl.selectedLampIds).toEqual([]);
+    ctl.viewPick(hits);
+    expect(ctl.viewSelection).toBeNull();
+    // Selecting changes nothing in the project
+    expect(actions.updateLamp).not.toHaveBeenCalled();
+    expect(actions.updateZone).not.toHaveBeenCalled();
+  });
+
+  test('the pointer lights what the next click would select, with its place among what lies there', () => {
+    const { ctl } = setup();
+    const hits = [{ type: 'zone' as const, id: 'zf' }, { type: 'lamp' as const, id: 'lamp-1' }];
+    ctl.setViewHover(hits);
+    expect(ctl.viewHover).toEqual({ hit: { type: 'lamp', id: 'lamp-1' }, index: 0, count: 2 });
+    expect(ctl.hoveredItem).toEqual({ kind: 'lamps', id: 'lamp-1' });
+    ctl.viewPick(hits);
+    expect(ctl.viewHover).toEqual({ hit: { type: 'zone', id: 'zf' }, index: 1, count: 2 });
+    ctl.setViewHover([]);
+    expect(ctl.viewHover).toBeNull();
+    expect(ctl.hoveredItem).toBeNull();
+  });
+
+  test('a click on empty space, Escape, or leaving the summary lets go', () => {
+    const { ctl } = setup();
+    const hits = [{ type: 'lamp' as const, id: 'lamp-1' }];
+    ctl.viewPick(hits);
+    ctl.viewPick([]);
+    expect(ctl.viewSelection).toBeNull();
+    ctl.viewPick(hits);
+    expect(ctl.onEscapeKey()).toBe(true);
+    expect(ctl.viewSelection).toBeNull();
+    expect(ctl.onEscapeKey()).toBe(false);
+    ctl.viewPick(hits);
+    ctl.setContext('zones');
+    expect(ctl.selectedLampIds).toEqual([]);
+  });
+
+  test('outside the summary a view pick does nothing', () => {
+    const { ctl } = make();
+    ctl.setContext('lamps');
+    ctl.viewPick([{ type: 'lamp', id: 'lamp-1' }]);
+    expect(ctl.selectedLampIds).toEqual([]);
+    expect(ctl.viewHitsAt(2, 2, 0.2)).toEqual([]);
+  });
+
+  test('on the 2D floor view: a lamp within reach, and the zones whose outline holds the point', () => {
+    const { ctl } = setup();
+    // The lamp is at (2, 2); the plane covers the room
+    expect(ctl.viewHitsAt(2.05, 2, 0.1)).toEqual([{ type: 'lamp', id: 'lamp-1' }, { type: 'zone', id: 'zf' }]);
+    expect(ctl.viewHitsAt(5, 1, 0.1)).toEqual([{ type: 'zone', id: 'zf' }]);
+    expect(ctl.viewHitsAt(7, 1, 0.1)).toEqual([]);
+  });
+});
+
 describe('Place and Aim on the plan', () => {
   const canvas = () => ({ pointerToRoom: (e: any) => [e.clientX, e.clientY], snapValue: (v: number) => v, isSpaceHeld: () => false, focus() {} }) as any;
   const click = (x: number, y: number) => ({ button: 0, altKey: false, clientX: x, clientY: y }) as any;

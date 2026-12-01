@@ -98,7 +98,37 @@
 			return { id: o.key, vertices: o.vertices, name: o.name, selected, highlighted, dimmed: !selected && !highlighted, disabled: !o.enabled };
 		})
 	);
-	const roHighlightedLamps = $derived(hovered('lamps') ? [hovered('lamps')!] : []);
+	// A lamp picked in a view (the summary) is lit as the hovered one is
+	const roHighlightedLamps = $derived([...new Set([...(ro ? ctl.selectedLampIds : []), ...(hovered('lamps') ? [hovered('lamps')!] : [])])]);
+
+	// The summary's main view: a click selects what lies under it, and the pointer lights what a click would take
+	const picking = $derived(!mini && ctl.context === 'view');
+	const PICK_REACH_PX = 12;
+	let pickDown: { x: number; y: number } | null = null;
+	function pickHits(e: MouseEvent) {
+		// The read-only view has its own canvas
+		const canvas = roCanvas ?? ctl.canvas;
+		if (!canvas) return [];
+		const [x, y] = canvas.pointerToRoom(e);
+		const [x1] = canvas.pointerToRoom({ clientX: e.clientX + 1, clientY: e.clientY } as MouseEvent);
+		return ctl.viewHitsAt(x, y, Math.abs(x1 - x) * PICK_REACH_PX);
+	}
+	function onPickDown(e: PointerEvent) {
+		pickDown = picking && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+	}
+	function onPickUp(e: PointerEvent) {
+		const d = pickDown;
+		pickDown = null;
+		// A press that did not travel is a click; a drag panned the view
+		if (!picking || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+		if (!(e.target as Element | null)?.closest?.('svg.plan')) return;
+		ctl.viewPick(pickHits(e));
+	}
+	function onPickMove(e: PointerEvent) {
+		if (!picking) return;
+		if (e.buttons || !(e.target as Element | null)?.closest?.('svg.plan')) ctl.setViewHover([]);
+		else ctl.setViewHover(pickHits(e));
+	}
 	const roZones = $derived(
 		ctl.surfaceZones
 			.filter((z) => z.id === ctl.selectedZoneId || z.id === hovered('zones'))
@@ -267,7 +297,8 @@
 	<PlanZoneField zones={shownFields} allZones={ctl.scene().zones} room={ctl.scene().room} px={c.px} selectedId={ctl.selectedZoneId} hoveredId={hovered('zones')} live={ro ? null : ctl.liveZone} />
 {/snippet}
 
-<div class="plan-pane" class:mini data-plan-scope>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="plan-pane" class:mini data-plan-scope onpointerdowncapture={onPickDown} onpointerup={onPickUp} onpointermove={onPickMove} onpointerleave={() => { if (picking) ctl.setViewHover([]); }}>
 	{#if toolbar && !ro}
 		<div class="surface-row">
 			<SurfaceSwitcher surface={ctl.surface} surfaces={ctl.surfaces} onSelect={ctl.setSurface} />

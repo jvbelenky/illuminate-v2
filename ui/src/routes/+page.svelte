@@ -11,7 +11,7 @@
 	import { get } from 'svelte/store';
 	import { undoKeyOf, inTextField, interceptUndo } from '$lib/utils/undoKeys';
 	import RoomViewer from '$lib/components/RoomViewer.svelte';
-	import { chooseClickTarget, nextSurface } from '$lib/components/surfacePicking';
+	import { chooseClickTarget, nextSurface, type SceneHover } from '$lib/components/surfacePicking';
 	import { planSurface, type Surface } from '$lib/utils/surfaces';
 	import LampEditor from '$lib/components/LampEditor.svelte';
 	import ZonePanel from '$lib/workspace/zones/ZonePanel.svelte';
@@ -552,6 +552,21 @@
 	let pendingCeilingId: string | null = null;
 	let clickBatchTimer: ReturnType<typeof setTimeout> | null = null;
 
+	// The summary: the pointer over the 3D view lights what a click would select, and names it
+	function handleViewHover(h: SceneHover | null) {
+		if ($workspaceUi.mode === 'editor') return;
+		plan.setViewHover((h?.items ?? []).filter((i): i is SceneSelection => i.type !== 'ceiling'));
+	}
+	const viewHoverLabel = $derived.by(() => {
+		const h = plan.viewHover;
+		if (!h) return null;
+		const item = h.hit.type === 'lamp' ? $lamps.find((l) => l.id === h.hit.id) : h.hit.type === 'zone' ? $zones.find((z) => z.id === h.hit.id) : $objects.find((o) => o.id === h.hit.id);
+		const name = item?.name || h.hit.id;
+		return h.count > 1 ? `${name} ${h.index + 1}/${h.count}` : name;
+	});
+	/** What is selected from a view in the summary, for its row. */
+	const summarySelection = $derived($workspaceUi.mode === 'editor' ? null : plan.viewSelection);
+
 	function handleLampClick(lampId: string) {
 		pendingClickTargets.push({ type: 'lamp', id: lampId });
 		if (!clickBatchTimer) {
@@ -596,8 +611,11 @@
 		pendingCeilingId = null;
 		clickBatchTimer = null;
 
-		// The summary is view-only: 3D clicks select nothing there
-		if (get(workspaceUi).mode !== 'editor') return;
+		// The summary: a click selects what is under it (again at the same spot: the next thing there, then nothing)
+		if (get(workspaceUi).mode !== 'editor') {
+			plan.viewPick(clicked);
+			return;
+		}
 		// Items of the context's kind win; otherwise the click shows the next surface under the cursor
 		const choice = chooseClickTarget(clicked, surfaces, plan.context);
 		// Over a ceiling item (and no item of the context): the ceiling designer opens on it
@@ -1184,7 +1202,7 @@
 		// Escape cancels the plan's gesture or selection, unless a dialog is open
 		// (the dialog takes that Escape), a 3D pick is in progress (it cancels the
 		// pick) or the key is typed into a field.
-		if (event.key === 'Escape' && !event.defaultPrevented && $workspaceUi.mode === 'editor' && (!$pickMode || plan.pointPick)
+		if (event.key === 'Escape' && !event.defaultPrevented && ($workspaceUi.mode === 'editor' || !!plan.viewSelection) && (!$pickMode || plan.pointPick)
 			&& !isTypingTarget(event.target) && !document.querySelector('[role="dialog"][aria-modal="true"]')) {
 			plan.onEscapeKey();
 		}
@@ -1284,7 +1302,7 @@
 	{#snippet editorColumn()}
 		{#if $workspaceUi.mode === 'summary'}
 			<div class="summary-host">
-				<SummaryPanel scene={planScene} actions={planActions} onEdit={editFromSummary} onLampDetails={(id) => { if (!restoreByTitle('Advanced Lamp Settings')) { advancedSettingsTab = 'info'; advancedSettingsLampId = id; } }} onSelectZone={(id) => openStep('zones', undefined, () => plan.selectZone(id))} onSelectLamp={(id) => openStep('lamps', undefined, () => plan.selectLamp(id))} onSelectObject={(id) => openStep('room', 'structures', () => plan.selectObstacle(id))} onHover={plan.hoverItem} />
+				<SummaryPanel scene={planScene} actions={planActions} onEdit={editFromSummary} selection={summarySelection} onLampDetails={(id) => { if (!restoreByTitle('Advanced Lamp Settings')) { advancedSettingsTab = 'info'; advancedSettingsLampId = id; } }} onSelectZone={(id) => openStep('zones', undefined, () => plan.selectZone(id))} onSelectLamp={(id) => openStep('lamps', undefined, () => plan.selectLamp(id))} onSelectObject={(id) => openStep('room', 'structures', () => plan.selectObstacle(id))} onHover={plan.hoverItem} />
 			</div>
 		{:else}
 			<div class="editor-host" data-plan-scope>
@@ -1307,7 +1325,7 @@
 
 	{#snippet view3d(mini: boolean)}
 		<div class="viewer-host">
-			<RoomViewer bind:this={roomViewer} {mini} touch={isMobile} room={$room} lamps={$lamps} zones={$zones} objects={$objects} zoneResults={$results?.zones} {selectedLampIds} {selectedZoneIds} {selectedObjectIds} ceiling={$ceilingLayout} selectedCeilingId={ceilingPlan.selectedCeilingId} {highlightedLampIds} {highlightedZoneIds} {highlightedObjectIds} {visibleLampIds} {visibleZoneIds} {visibleObjectIds} labelledObjectIds={[...labelledObjectIds]} onLampClick={handleLampClick} onZoneClick={handleZoneClick} onObjectClick={handleObjectClick} onCeilingItemClick={$workspaceUi.mode === 'editor' ? handleCeilingItemClick : undefined} onSurfaceClick={handleSurfaceClick} viewedSurface={plan.surface} units={$userSettings.units} onUnitsChange={plan.handleUnitsChange} clickContext={$workspaceUi.mode === 'editor' ? plan.context : null} globalValueRange={($room.globalHeatmapNormalization ?? false) ? globalValueRange : null} {isoScaleMap} onIsoGeometryReady={handleIsoGeometryReady} onCaptureApiReady={(api) => captureApi = api} />
+			<RoomViewer bind:this={roomViewer} {mini} touch={isMobile} room={$room} lamps={$lamps} zones={$zones} objects={$objects} zoneResults={$results?.zones} {selectedLampIds} {selectedZoneIds} {selectedObjectIds} ceiling={$ceilingLayout} selectedCeilingId={ceilingPlan.selectedCeilingId} {highlightedLampIds} {highlightedZoneIds} {highlightedObjectIds} {visibleLampIds} {visibleZoneIds} {visibleObjectIds} labelledObjectIds={[...labelledObjectIds]} onLampClick={handleLampClick} onZoneClick={handleZoneClick} onObjectClick={handleObjectClick} onCeilingItemClick={$workspaceUi.mode === 'editor' ? handleCeilingItemClick : undefined} onSurfaceClick={handleSurfaceClick} onSurfaceHover={handleViewHover} hoverLabel={mini ? null : viewHoverLabel} viewedSurface={plan.surface} units={$userSettings.units} onUnitsChange={plan.handleUnitsChange} clickContext={$workspaceUi.mode === 'editor' ? plan.context : null} globalValueRange={($room.globalHeatmapNormalization ?? false) ? globalValueRange : null} {isoScaleMap} onIsoGeometryReady={handleIsoGeometryReady} onCaptureApiReady={(api) => captureApi = api} />
 		</div>
 	{/snippet}
 

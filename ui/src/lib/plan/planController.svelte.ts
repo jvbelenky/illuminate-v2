@@ -9,6 +9,7 @@ import { draftsFromObjects, draftFromPolygon, duplicateDraft, objectFromDraft, f
 import { footprintUpdate } from '$lib/utils/objectGeometry';
 import { clipToRect, normalizeYaw, rotateShapeBy } from './shapeTransform';
 import { moveLampWithAim, movePointWithAim, pointPlacement } from '$lib/utils/lampMove';
+import { nextHit, orderHits, type ViewHit } from './viewPick';
 import { zoneHasFootprint, zoneFootprint, footprintGeometry as zoneFootprintGeometry } from '$lib/utils/zoneFootprint';
 import { displayDimension } from '$lib/utils/formatting';
 import { unitAbbrev, unitsPerMeter, unitSnap, lengthFactor, roundToUnit, fromMeters, type LengthUnit } from '$lib/utils/unitConversion';
@@ -799,6 +800,65 @@ export class PlanController {
     proceed();
   };
 
+  // --- Picking in the views with nothing being edited (the summary: the 'view' context).
+  // The selection lives in the same fields the editor uses, so both views draw it;
+  // leaving the context clears it, as any selection.
+
+  /** The item selected from a view in the summary. */
+  get viewSelection(): ViewHit | null {
+    if (this.context !== 'view') return null;
+    if (this.selectedLampIds.length) return { type: 'lamp', id: this.selectedLampIds[0] };
+    if (this.selectedId) return { type: 'object', id: this.selectedId };
+    if (this.selectedZoneId) return { type: 'zone', id: this.selectedZoneId };
+    return null;
+  }
+  private setViewSelection(hit: ViewHit | null) {
+    this.selectedLampIds = hit?.type === 'lamp' ? [hit.id] : [];
+    this.selectedId = hit?.type === 'object' ? hit.id : null;
+    this.selectedZoneId = hit?.type === 'zone' ? hit.id : null;
+  }
+  /** The pointer's target in a view: what the next click selects, and its place among what lies there. */
+  viewHover = $state<{ hit: ViewHit; index: number; count: number } | null>(null);
+  /** A click in a view on `hits` (everything under the pointer): select the next of them, or let go. */
+  viewPick = (hits: ViewHit[]) => {
+    if (this.context !== 'view') return;
+    const next = nextHit(orderHits(hits, this.scene().zones), this.viewSelection);
+    this.setViewSelection(next);
+    this.setViewHover(hits);
+  };
+  /** The pointer is over `hits` in a view (none: it left): light what a click would select. */
+  setViewHover = (hits: ViewHit[]) => {
+    const kind = { lamp: 'lamps', zone: 'zones', object: 'objects' } as const;
+    const was = this.viewHover;
+    if (was && this.hoveredItem?.kind === kind[was.hit.type] && this.hoveredItem.id === was.hit.id) this.hoveredItem = null;
+    this.viewHover = null;
+    if (this.context !== 'view' || hits.length === 0) return;
+    const ordered = orderHits(hits, this.scene().zones);
+    const next = nextHit(ordered, this.viewSelection);
+    if (!next) return;
+    this.viewHover = { hit: next, index: ordered.findIndex((h) => h.type === next.type && h.id === next.id), count: ordered.length };
+    this.hoveredItem = { kind: kind[next.type], id: next.id };
+  };
+  /** Everything at a floor-plan point (canvas units), within `tol` of a lamp or a calc point: for a click or the pointer on the 2D view. */
+  viewHitsAt = (x: number, y: number, tol: number): ViewHit[] => {
+    if (this.context !== 'view' || this.surface !== 'floor') return [];
+    const scene = this.scene();
+    const near = (px: number | undefined, py: number | undefined) => px !== undefined && py !== undefined && Math.hypot(px - x, py - y) <= tol;
+    const hits: ViewHit[] = [];
+    for (const l of scene.lamps) if (!this.isHidden('lamps', l.id) && near(l.x, l.y)) hits.push({ type: 'lamp', id: l.id });
+    for (const o of this.obstacles) if (o.id && !this.isHidden('objects', o.id) && o.vertices.length >= 3 && pointInPolygon(o.vertices, x, y)) hits.push({ type: 'object', id: o.id });
+    for (const z of scene.zones) {
+      if (this.isHidden('zones', z.id)) continue;
+      if (z.type === 'point') {
+        if (near(z.x, z.y)) hits.push({ type: 'zone', id: z.id });
+      } else if (zoneHasFootprint(z) && this.zoneOnSurface(z)) {
+        const fp = z.isStandard && !z.vertices ? scene.vertices : zoneFootprint(z);
+        if (fp.length >= 3 && pointInPolygon(fp, x, y)) hits.push({ type: 'zone', id: z.id });
+      }
+    }
+    return hits;
+  };
+
   /** Switch what the plan edits, clearing every per-context selection and tool. */
   setContext = (next: PlanContext) => {
     if (next === this.context) return;
@@ -807,6 +867,7 @@ export class PlanController {
     this.planSelected = false;
     this.hoveredSurface = null;
     this.hoveredItem = null;
+    this.viewHover = null;
     this.selectedId = null;
     this.selectedLampIds = [];
     this.selectedZoneId = null;
@@ -839,6 +900,7 @@ export class PlanController {
     this.planSelected = false;
     this.hoveredSurface = null;
     this.hoveredItem = null;
+    this.viewHover = null;
     this.selectedId = null;
     this.selectedLampIds = [];
     this.selectedZoneId = null;
@@ -1238,6 +1300,12 @@ export class PlanController {
   /** Escape: cancel an in-progress gesture or selection. True when it did something. */
   onEscapeKey = (): boolean => {
     if (this.pointPick) { this.endPointPick(true); return true; }
+    // The summary: let go of what was picked in a view
+    if (this.context === 'view') {
+      if (!this.viewSelection) return false;
+      this.setViewSelection(null);
+      return true;
+    }
     if (this.activeTool) {
       if (this.#toolGesture) this.cancelHostDrag();
       this.endTool();
