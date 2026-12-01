@@ -36,9 +36,10 @@ test.describe('Lamps on the plan', () => {
     await expect(lampRows).toHaveCount(1);
     await addPlaced(page, 'Beacon', 'Corner');
     await expect(lampRows).toHaveCount(2);
-    // Both came with the fixture; Move is offered, not armed
+    // Both came with the fixture; Move is what a drag does, so it is lit
     await expect(lampRows.nth(1).locator('.subtitle')).not.toHaveText('');
-    await expect(planTool(page, 'Move')).toHaveAttribute('aria-pressed', 'false');
+    await expect(planTool(page, 'Move')).toHaveAttribute('aria-pressed', 'true');
+    await expect(planTool(page, 'Aim')).toHaveAttribute('aria-pressed', 'false');
     // The last one added is selected, with its full editor in its row
     await expect(fixtureSelect(page)).toBeVisible();
 
@@ -105,9 +106,9 @@ test.describe('Lamps on the plan', () => {
     const at = (ls: Record<string, any>[], name: string) => ls.find((l) => l.name === name)!;
     expect([at(after, 'Lamp 1').x, at(after, 'Lamp 1').y]).not.toEqual([at(before, 'Lamp 1').x, at(before, 'Lamp 1').y]);
     expect([at(after, 'Lamp 2').x, at(after, 'Lamp 2').y]).toEqual([at(before, 'Lamp 2').x, at(before, 'Lamp 2').y]);
-    // Only the lamp moved: its aim point stayed where it was
-    const aim = (l: Record<string, any>) => [l.aimx, l.aimy, l.aimz];
-    expect(aim(at(after, 'Lamp 1'))).toEqual(aim(at(before, 'Lamp 1')));
+    // Its aim point went with it: the lamp kept its tilt and orientation
+    const dir = (l: Record<string, any>) => [l.aimx - l.x, l.aimy - l.y, l.aimz - l.z];
+    dir(at(after, 'Lamp 1')).forEach((d, i) => expect(d).toBeCloseTo(dir(at(before, 'Lamp 1'))[i], 5));
     guard.assertClean();
   });
 
@@ -184,8 +185,10 @@ test.describe('Lamps on the plan', () => {
     await expect.poll(async () => (await getLampsFromStore(page))[0].z).toBeCloseTo(2.1, 6);
     const [moved] = await getLampsFromStore(page);
     expect(moved.x).toBeCloseTo(before.x, 6);
-    // Only the lamp moved: its aim point stays
-    expect([moved.aimx, moved.aimy, moved.aimz]).toEqual([before.aimx, before.aimy, before.aimz]);
+    // Its aim point went with it
+    expect(moved.aimx - moved.x).toBeCloseTo(before.aimx - before.x, 5);
+    expect(moved.aimy - moved.y).toBeCloseTo(before.aimy - before.y, 5);
+    expect(moved.aimz - moved.z).toBeCloseTo(before.aimz - before.z, 5);
 
     // Rename from the plan label
     await plan.locator('text.plan-lamp-label').first().dblclick();

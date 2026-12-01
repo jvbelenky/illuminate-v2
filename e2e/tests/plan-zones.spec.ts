@@ -74,7 +74,7 @@ test.describe('Calc zones in the workspace', () => {
     const aim = (z: Record<string, any>) => [z.aim_x, z.aim_y, z.aim_z];
     const start = await point();
 
-    // Move: one drag anywhere moves the point; its aim target stays, so its direction turns
+    // Move: one drag anywhere moves the point; its aim target goes with it, so its direction is kept
     await planTool(page, 'Move').click();
     await expect(planTool(page, 'Move')).toHaveAttribute('aria-pressed', 'true');
     const m = (await marker.boundingBox())!;
@@ -86,8 +86,9 @@ test.describe('Calc zones in the workspace', () => {
     await waitForApiIdle(page);
     await expect.poll(async () => pos(await point())).not.toEqual(pos(start));
     const moved = await point();
-    expect(aim(moved)).toEqual(aim(start));
-    await expect(planTool(page, 'Move')).toHaveAttribute('aria-pressed', 'false');
+    const dir = (z: Record<string, any>) => [z.aim_x - z.x, z.aim_y - z.y, z.aim_z - z.z];
+    dir(moved).forEach((d, i) => expect(d).toBeCloseTo(dir(start)[i], 5));
+    await expect(planTool(page, 'Move')).toHaveAttribute('aria-pressed', 'true');
     // The editor's fields follow
     const xField = zoneEditor(page).getByRole('group', { name: /^Position/ }).getByLabel('X');
     await expect.poll(async () => Math.abs(parseFloat(await xField.inputValue()) - moved.x)).toBeLessThan(0.051);
@@ -101,7 +102,7 @@ test.describe('Calc zones in the workspace', () => {
     await page.mouse.move(px - 50, py + 70, { steps: 5 });
     await page.mouse.up();
     await waitForApiIdle(page);
-    await expect.poll(async () => aim(await point())).not.toEqual(aim(start));
+    await expect.poll(async () => aim(await point())).not.toEqual(aim(moved));
     const aimed = await point();
     expect(pos(aimed)).toEqual(pos(moved));
     expect(aimed.aim_z).toBe(start.aim_z);
@@ -109,7 +110,7 @@ test.describe('Calc zones in the workspace', () => {
     // One undo per gesture: the aim, then the move
     await page.locator('.app-status-bar').click();
     await page.keyboard.press('Control+z');
-    await expect.poll(async () => aim(await point())).toEqual(aim(start));
+    await expect.poll(async () => aim(await point())).toEqual(aim(moved));
     expect(pos(await point())).toEqual(pos(moved));
     await page.keyboard.press('Control+z');
     await expect.poll(async () => pos(await point())).toEqual(pos(start));

@@ -55,10 +55,11 @@ describe('Results next-step buttons', () => {
     expect(performCalculation).toHaveBeenCalledTimes(1);
   });
 
-  it('"Ready to calculate" stays plain text', () => {
-    step.current.set({ id: 'never-calculated', tone: 'info', title: 'Ready to calculate', detail: '', step: 3 });
+  it('ready to calculate: a Calculate button like the other next steps, which runs the calculation', async () => {
+    step.current.set({ id: 'never-calculated', tone: 'info', title: 'Ready to calculate', detail: '', step: 3, actionLabel: 'Calculate', action: 'calculate' });
     render(ZoneStatsPanel, { onOpenLamps: vi.fn(), onOpenZones: vi.fn() });
-    expect(screen.queryByRole('button', { name: 'Ready to calculate' })).toBeNull();
-    expect(screen.getByText('Ready to calculate')).toBeTruthy();
+    expect(screen.queryByText('Ready to calculate')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Calculate' }));
+    expect(performCalculation).toHaveBeenCalled();
   });
 });

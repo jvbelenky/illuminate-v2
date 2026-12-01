@@ -10,7 +10,7 @@
 import type { Vertex } from '$lib/utils/roomGeometry';
 import { toWall, fromWall, surfaceName, type WallSegment } from '$lib/utils/surfaces';
 import { encodeT } from '$lib/utils/lampSticking';
-import { moveLampKeepingAim } from '$lib/utils/lampMove';
+import { moveLampWithAim } from '$lib/utils/lampMove';
 import type { LampInstance, SceneObject } from '$lib/types/project';
 
 /** The faintest a projected item is drawn. */
@@ -104,7 +104,7 @@ const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 
 /**
  * A lamp dragged to (along, up) on wall `wallIndex`'s view. It keeps its
- * distance from the wall; its aim point stays (moveLampKeepingAim). A lamp stuck to this wall
+ * distance from the wall; its aim point goes with it (moveLampWithAim). A lamp stuck to this wall
  * slides along it (its `wall_t`, signed as `encodeT` does) and stays stuck.
  */
 export function unprojectLampMove(
@@ -119,7 +119,7 @@ export function unprojectLampMove(
   const { depth } = toWall(lamp.x, lamp.y, lamp.z, seg);
   const p = fromWall(a, up, depth, seg);
   return {
-    ...moveLampKeepingAim(lamp, p.x, p.y, p.z),
+    ...moveLampWithAim(lamp, p.x, p.y, p.z),
     ...(stuck ? { stick_wall: true, wall_t: encodeT(a, seg.length) } : {}),
   };
 }

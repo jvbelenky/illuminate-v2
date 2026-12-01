@@ -24,7 +24,7 @@
 	import { userSettings } from '$lib/stores/settings';
 	import { pickMode } from '$lib/stores/pickMode';
 	import { surfaceName } from '$lib/utils/surfaces';
-	import { moveLampKeepingAim, movePointKeepingAim, pointPlacement } from '$lib/utils/lampMove';
+	import { moveLampWithAim, movePointWithAim, pointPlacement } from '$lib/utils/lampMove';
 	import { planShouldHandleKey, type PlanController } from './planController.svelte';
 	import { gridFadeDistance } from '$lib/utils/viewGrid';
 
@@ -154,7 +154,7 @@
 		e.stopPropagation();
 		paneInline = { kind: 'position', target: ctl.onLamps ? 'lamp' : 'point', id };
 	}
-	/** Move the calc point to the typed position; its aim point stays, as a lamp's. */
+	/** Move the calc point to the typed position; its aim point goes with it, as a lamp's. */
 	function applyPointPosition(id: string, [a, b, c]: string[]): boolean {
 		const zone = ctl.userZones.find((z) => z.id === id && z.type === 'point');
 		const x = parseCoordinateInput(a, units);
@@ -164,7 +164,7 @@
 		closePaneInline();
 		const at = pointPlacement(zone);
 		if (x === at.x && y === at.y && z === at.z) return true;
-		ctl.actions.updateZone(id, movePointKeepingAim(zone, x, y, z));
+		ctl.actions.updateZone(id, movePointWithAim(zone, x, y, z));
 		return true;
 	}
 	/** A press on a name label stays there, so its double-click reaches it. */
@@ -186,8 +186,7 @@
 		if (!lamp || x === null || y === null || z === null) return false;
 		closePaneInline();
 		if (x === lamp.x && y === lamp.y && z === lamp.z) return true;
-		// Only the lamp moves: its aim point stays
-		ctl.actions.updateLamp(id, moveLampKeepingAim(lamp, x, y, z));
+		ctl.actions.updateLamp(id, moveLampWithAim(lamp, x, y, z));
 		return true;
 	}
 	function applyRename(target: 'lamp' | 'zone', id: string, old: string, [name]: string[]): boolean {

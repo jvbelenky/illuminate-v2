@@ -8,7 +8,7 @@ import type { PlanActions, PlanScene } from './planActions';
 import { draftsFromObjects, draftFromPolygon, duplicateDraft, objectFromDraft, footprintGeometry, type ObstacleDraft } from '$lib/utils/obstacleDrafts';
 import { footprintUpdate } from '$lib/utils/objectGeometry';
 import { clipToRect, normalizeYaw, rotateShapeBy } from './shapeTransform';
-import { moveLampKeepingAim, movePointKeepingAim, pointPlacement } from '$lib/utils/lampMove';
+import { moveLampWithAim, movePointWithAim, pointPlacement } from '$lib/utils/lampMove';
 import { zoneHasFootprint, zoneFootprint, footprintGeometry as zoneFootprintGeometry } from '$lib/utils/zoneFootprint';
 import { displayDimension } from '$lib/utils/formatting';
 import { unitAbbrev, unitsPerMeter, unitSnap, lengthFactor, roundToUnit, fromMeters, type LengthUnit } from '$lib/utils/unitConversion';
@@ -1347,8 +1347,8 @@ export class PlanController {
     if (!d || !d.group.includes(m.id)) return { x: m.x, y: m.y, ax: m.ax, ay: m.ay };
     if (d.part === 'aimAt') return d.target ? { x: m.x, y: m.y, ax: d.target[0], ay: d.target[1] } : { x: m.x, y: m.y, ax: m.ax, ay: m.ay };
     if (d.part === 'aim') return { x: m.x, y: m.y, ax: m.ax + d.dx, ay: m.ay + d.dy };
-    // A lamp or a calc point moves alone: its aim point stays (on a wall's canvas the aim is the marker itself)
-    return this.onWall ? { x: m.x + d.dx, y: m.y + d.dy, ax: m.ax + d.dx, ay: m.ay + d.dy } : { x: m.x + d.dx, y: m.y + d.dy, ax: m.ax, ay: m.ay };
+    // A lamp or a calc point moves with its aim point: its direction is kept
+    return { x: m.x + d.dx, y: m.y + d.dy, ax: m.ax + d.dx, ay: m.ay + d.dy };
   };
 
   selectLamp = (id: string | null) => {
@@ -1434,16 +1434,17 @@ export class PlanController {
         : { x: z.aim_x ?? room.x / 2, y: z.aim_y ?? room.y / 2, z: z.aim_z ?? 2 };
       const { along, up } = canvasToWall(cx, cy, seg);
       const w = fromWall(along, up, toWall(cur.x, cur.y, cur.z, seg).depth, seg);
-      partial = place ? { x: r6(w.x), y: r6(w.y), z: r6(w.z) } : { aim_x: r6(w.x), aim_y: r6(w.y), aim_z: r6(w.z) };
+      partial = place ? movePointWithAim(z, w.x, w.y, w.z) : { aim_x: r6(w.x), aim_y: r6(w.y), aim_z: r6(w.z) };
     } else {
-      partial = place ? { x: r6(cx), y: r6(cy) } : { aim_x: r6(cx), aim_y: r6(cy) };
+      // Position carries the aim point along, as a drag does
+      partial = place ? movePointWithAim(z, cx, cy) : { aim_x: r6(cx), aim_y: r6(cy) };
     }
     this.endPointPick(true);
     this.actions.updateZone(z.id, partial);
   };
   /**
    * The click of a lamp pick. On the floor: Position moves x and y (z kept), the aim point
-   * staying; Aim sets aimx and aimy (aimz kept). On a wall: (along, up) from the click at
+   * going with it; Aim sets aimx and aimy (aimz kept). On a wall: (along, up) from the click at
    * the lamp's (or the aim point's) depth from that wall, a lamp stuck to it staying on it.
    * One update; the store unsticks a lamp moved off its surface, as for a drag.
    */
@@ -1462,7 +1463,7 @@ export class PlanController {
         partial = { aimx: r6(w.x), aimy: r6(w.y), aimz: r6(w.z) };
       }
     } else if (type === 'lamp_position') {
-      partial = moveLampKeepingAim(lamp, cx, cy);
+      partial = moveLampWithAim(lamp, cx, cy);
     } else {
       partial = { aimx: r6(cx), aimy: r6(cy) };
     }
@@ -1553,12 +1554,12 @@ export class PlanController {
       return;
     }
     if (this.onLamps) {
-      // Only the lamp moves: its aim point stays, so it re-aims at it
+      // The aim point goes with the lamp, so its tilt and orientation are kept
       const lamp = this.scene().lamps.find((l) => l.id === m.id);
-      if (lamp) this.actions.updateLamp(m.id, moveLampKeepingAim(lamp, r6(m.x + dx), r6(m.y + dy)));
+      if (lamp) this.actions.updateLamp(m.id, moveLampWithAim(lamp, r6(m.x + dx), r6(m.y + dy)));
       return;
     }
-    // A calc point as a lamp: only it moves, its aim point stays
+    // A calc point as a lamp: its aim point goes with it
     const z = this.userZones.find((p) => p.id === m.id && p.type === 'point');
     if (!z) return;
     if (seg) {
@@ -1566,8 +1567,8 @@ export class PlanController {
       const at = pointPlacement(z);
       const w = toWall(at.x, at.y, at.z, seg);
       const p = fromWall(w.along - dx, w.up + dy, w.depth, seg);
-      this.actions.updateZone(m.id, movePointKeepingAim(z, p.x, p.y, Math.max(0, p.z)));
-    } else this.actions.updateZone(m.id, movePointKeepingAim(z, m.x + dx, m.y + dy));
+      this.actions.updateZone(m.id, movePointWithAim(z, p.x, p.y, Math.max(0, p.z)));
+    } else this.actions.updateZone(m.id, movePointWithAim(z, m.x + dx, m.y + dy));
   };
   aimMarker = (m: Marker, dx: number, dy: number) => {
     const ax = r6(m.ax + dx), ay = r6(m.ay + dy);
@@ -1598,7 +1599,9 @@ export class PlanController {
     this.onItemSelected?.(id);
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     const group = this.onLamps ? [...this.selectedLampIds] : [id];
-    const kind = !this.onWall && part === 'body' && this.activeTool === 'aim' ? 'aimAt' : part;
+    // Without Aim armed a press on the aim point is a press on its lamp: it moves both
+    const aiming = this.activeTool === 'aim';
+    const kind = !aiming ? 'body' : !this.onWall && part === 'body' ? 'aimAt' : part;
     if (this.activeTool === 'move' || this.activeTool === 'aim') this.#toolGesture = true;
     this.markerDrag = { id, part: kind, start: canvas.pointerToRoom(event), dx: 0, dy: 0, target: null, group: kind === 'aim' ? [id] : group };
   };

@@ -616,6 +616,8 @@ values: result.values as number[][][],
 				<button type="button" class="secondary next-step-btn" data-next-step={$nextStep.id} onclick={() => onOpenZones()}>{$nextStep.title}</button>
 			{:else if $nextStep.id === 'calc-error'}
 				<button type="button" class="secondary next-step-btn" data-next-step={$nextStep.id} onclick={requestCalculation}>{$nextStep.title}</button>
+			{:else if $nextStep.id === 'never-calculated'}
+				<button type="button" class="secondary next-step-btn" data-next-step={$nextStep.id} onclick={requestCalculation}>{$nextStep.actionLabel ?? 'Calculate'}</button>
 			{:else}
 				<div class="next-hint tone-{$nextStep.tone}" data-next-step={$nextStep.id}>
 					<p class="next-hint-title">{$nextStep.title}</p>

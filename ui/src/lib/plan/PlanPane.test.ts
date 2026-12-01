@@ -147,7 +147,7 @@ describe('PlanPane', () => {
     }
   });
 
-  it('a selected calc point has a lamp\'s tools: Move, Aim, Copy, Delete; Move and Aim arm (pressed) and drop; a wall view has no Aim', async () => {
+  it('a selected calc point has a lamp\'s tools: Move, Aim, Copy, Delete; Move is lit unless Aim is armed; a wall view has no Aim', async () => {
     const pt = { id: 'p1', name: 'Eye', type: 'point' as const, enabled: true, x: 2, y: 1, z: 1.2, aim_x: 4, aim_y: 3, aim_z: 1.2 };
     const tools = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLButtonElement>('.plan-toolbar button'));
     const { container, ctl } = mount({ zones: [pt] as any, context: 'zones' });
@@ -155,7 +155,7 @@ describe('PlanPane', () => {
     await tick();
     expect(tools(container).map((b) => b.getAttribute('aria-label'))).toEqual(['Move', 'Aim', 'Copy', 'Delete']);
     expect(tools(container).every((b) => !b.disabled)).toBe(true);
-    expect(tools(container).map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', null, null]);
+    expect(tools(container).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', null, null]);
     await fireEvent.click(tools(container)[0]);
     expect(ctl.activeTool).toBe('move');
     expect(tools(container)[0].getAttribute('aria-pressed')).toBe('true');
@@ -164,6 +164,7 @@ describe('PlanPane', () => {
     expect(tools(container).map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', null, null]);
     await fireEvent.click(tools(container)[1]);
     expect(ctl.activeTool).toBeNull();
+    expect(tools(container).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', null, null]);
     // The point's ring and aim dot wear the selection cyan class
     expect(container.querySelector('circle.plan-lamp.point')!.classList.contains('selected')).toBe(true);
     expect(container.querySelector('circle.plan-aim.point')!.classList.contains('selected')).toBe(true);
@@ -784,14 +785,15 @@ describe('PlanPane', () => {
       expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('false');
     });
 
-    it('Move is one-shot: a drag on empty space moves the selection, then the tool is off', async () => {
+    it('Move is lit from the start; clicked, one drag on empty space moves the selection', async () => {
       const calls: unknown[][] = [];
       const { container, ctl } = mount({ calls, lamps: [lamp] as any, context: 'lamps' });
       const plan = stubPlan(container);
       ctl.selectLamp('lamp-7');
       await tick();
       const move = screen.getByRole('button', { name: 'Move' });
-      expect(move.getAttribute('aria-pressed')).toBe('false');
+      expect(move.getAttribute('aria-pressed')).toBe('true');
+      expect(plan.dataset.toolCursor).toBeUndefined();
       await fireEvent.click(move);
       expect(move.getAttribute('aria-pressed')).toBe('true');
       expect(plan.dataset.toolCursor).toBe('move');
@@ -804,12 +806,12 @@ describe('PlanPane', () => {
       expect(ups).toHaveLength(1);
       expect(ups[0][2].x).toBeCloseTo(3, 6);
       await tick();
-      expect(move.getAttribute('aria-pressed')).toBe('false');
+      expect(move.getAttribute('aria-pressed')).toBe('true');
       expect(plan.dataset.toolCursor).toBeUndefined();
       expect(ctl.selectedLampIds).toEqual(['lamp-7']);
     });
 
-    it('dragging the ring moves the lamp alone (its aim point stays), applied once at the end', async () => {
+    it('dragging the ring moves the lamp and its aim point together, applied once at the end', async () => {
       const calls: unknown[][] = [];
       const { container, ctl } = mount({ calls, lamps: [{ ...lamp, aimx: 3 }] as any, context: 'lamps' });
       const plan = stubPlan(container);
@@ -825,7 +827,8 @@ describe('PlanPane', () => {
       expect(updates[0][1]).toBe('lamp-7');
       const partial = updates[0][2] as Record<string, number>;
       expect(partial.x).toBeCloseTo(3, 6);
-      expect(partial).not.toHaveProperty('aimx');
+      expect(partial.aimx).toBeCloseTo(4, 6);
+      expect(partial.aimy).toBeCloseTo(2, 6);
       expect(partial.y).toBeCloseTo(2, 6);
       expect(ctl.selectedLampIds).toEqual(['lamp-7']);
     });
@@ -868,11 +871,29 @@ describe('PlanPane', () => {
       expect((updates[0][2] as Record<string, number>).x).toBeCloseTo(3, 6);
     });
 
-    it('dragging the dot aims the lamp without moving it, and draws the aim line', async () => {
+    it('without Aim, a press on the aim dot is a press on the lamp: the drag moves both', async () => {
       const calls: unknown[][] = [];
       const { container } = mount({ calls, lamps: [lamp] as any, context: 'lamps' });
       const plan = stubPlan(container);
+      const dot = screen.getByRole('button', { name: 'Aim of Beacon' });
+      const [x0, y0] = px(plan, 2, 2);
+      const [x1] = px(plan, 3, 2);
+      await fireEvent.pointerDown(dot, { clientX: x0, clientY: y0, button: 0, pointerId: 1 });
+      await fireEvent.pointerMove(plan, { clientX: x1, clientY: y0, pointerId: 1 });
+      await fireEvent.pointerUp(plan, { pointerId: 1 });
+      const [, , partial] = callsOf(calls, 'updateLamp')[0] as [string, string, Record<string, number>];
+      expect(partial.x).toBeCloseTo(3, 6);
+      expect(partial.aimx).toBeCloseTo(3, 6);
+    });
+
+    it('with Aim armed, dragging the dot aims the lamp without moving it, and draws the aim line', async () => {
+      const calls: unknown[][] = [];
+      const { container, ctl } = mount({ calls, lamps: [lamp] as any, context: 'lamps' });
+      const plan = stubPlan(container);
       expect(container.querySelector('line.aim-line')).toBeNull();
+      ctl.selectLamp('lamp-7');
+      ctl.toggleTool('aim');
+      await tick();
       const dot = screen.getByRole('button', { name: 'Aim of Beacon' });
       const [x0, y0] = px(plan, 2, 2);
       const [, y1] = px(plan, 2, 3.5);
@@ -887,17 +908,18 @@ describe('PlanPane', () => {
       expect(container.querySelector('line.aim-line')).not.toBeNull();
     });
 
-    it('the ribbon is greyed out with no lamps; with lamps no tool is on until chosen', () => {
+    it('the ribbon is greyed out with no lamps; with lamps Move is lit', () => {
       const none = render(Harness, { props: { ...baseProps, context: 'lamps' } });
       for (const name of ['Move', 'Aim', 'Copy', 'Delete']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
       none.unmount();
       render(Harness, { props: { ...baseProps, lamps: [lamp] as any, context: 'lamps' } });
       const move = screen.getByRole('button', { name: 'Move' }) as HTMLButtonElement;
       expect(move.disabled).toBe(false);
-      expect(move.getAttribute('aria-pressed')).toBe('false');
+      expect(move.getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('button', { name: 'Aim' }).getAttribute('aria-pressed')).toBe('false');
     });
 
-    it('Delete removes the selected lamp; arrow keys nudge it, its aim point staying', async () => {
+    it('Delete removes the selected lamp; arrow keys nudge it, its aim point going with it', async () => {
       const calls: unknown[][] = [];
       const { ctl } = mount({ calls, lamps: [lamp] as any, context: 'lamps' });
       ctl.selectLamp('lamp-7');
@@ -905,7 +927,7 @@ describe('PlanPane', () => {
       await fireEvent.keyDown(window, { key: 'ArrowRight' });
       const [, , partial] = callsOf(calls, 'updateLamp')[0] as [string, string, Record<string, number>];
       expect(partial.x).toBeCloseTo(2.1, 6);
-      expect(partial).not.toHaveProperty('aimx');
+      expect(partial.aimx).toBeCloseTo(2.1, 6);
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(calls.at(-1)).toEqual(['removeLamp', 'lamp-7']);
     });
@@ -1048,7 +1070,7 @@ describe('PlanPane', () => {
       expect(ctl.selectedZoneId).toBe('zone-9');
     });
 
-    it('Place point puts a calc point where you click; dragging its dot aims it', async () => {
+    it('Place point puts a calc point where you click; with Aim armed, dragging its dot aims it', async () => {
       const calls: unknown[][] = [];
       const { container, ctl } = mount({ calls, context: 'zones' });
       const plan = stubPlan(container);
@@ -1062,6 +1084,8 @@ describe('PlanPane', () => {
       expect(geometry.x).toBeCloseTo(2, 6);
       expect(geometry.aim_x).toBeCloseTo(2, 6);
       expect(ctl.onEscapeKey()).toBe(true);
+      ctl.toggleTool('aim');
+      await tick();
       const dot = screen.getByRole('button', { name: /^Aim of/ });
       const [, by] = px(plan, 2, 3);
       await fireEvent.pointerDown(dot, { clientX: ax, clientY: ay, button: 0, pointerId: 1 });
@@ -2070,7 +2094,7 @@ describe('PlanPane typing on the plan', () => {
   const lamp = { id: 'lamp-7', name: 'Beacon', lamp_type: 'krcl_222' as const, preset_id: 'beacon', x: 2, y: 2, z: 2.5, aimx: 2, aimy: 2, aimz: 0, scaling_factor: 1, enabled: true };
   const field = (name: string) => screen.queryByRole('textbox', { name }) as HTMLInputElement | null;
 
-  it('double-click a lamp to type its X, Y and Z; the aim point stays', async () => {
+  it('double-click a lamp to type its X, Y and Z; the aim point goes with it', async () => {
     const calls: unknown[][] = [];
     mount({ calls, lamps: [lamp] as any, context: 'lamps' });
     await tick();
@@ -2086,10 +2110,10 @@ describe('PlanPane typing on the plan', () => {
     expect(field('Beacon Z')).toBeNull();
     const [, id, partial] = callsOf(calls, 'updateLamp').at(-1) as [string, string, Record<string, number>];
     expect(id).toBe('lamp-7');
-    expect(partial).toEqual({ x: 2.5, y: 2, z: 3 });
+    expect(partial).toEqual({ x: 2.5, y: 2, z: 3, aimx: 2.5, aimy: 2, aimz: 0.5 });
   });
 
-  it('double-click a calc point (or its aim dot) to type its X, Y and Z; the aim point stays', async () => {
+  it('double-click a calc point (or its aim dot) to type its X, Y and Z; the aim point goes with it', async () => {
     const calls: unknown[][] = [];
     const pt = { id: 'p1', name: 'Eye', type: 'point' as const, enabled: true, x: 2, y: 1, z: 1.2, aim_x: 4, aim_y: 3, aim_z: 1.2 };
     mount({ calls, zones: [pt] as any, context: 'zones' });
@@ -2106,7 +2130,7 @@ describe('PlanPane typing on the plan', () => {
     expect(field('Eye Z')).toBeNull();
     const [, id, partial] = callsOf(calls, 'updateZone').at(-1) as [string, string, Record<string, number>];
     expect(id).toBe('p1');
-    expect(partial).toEqual({ x: 2, y: 2, z: 1.5 });
+    expect(partial).toEqual({ x: 2, y: 2, z: 1.5, aim_x: 4, aim_y: 4, aim_z: 1.5 });
     await fireEvent.dblClick(screen.getByRole('button', { name: 'Aim of Eye' }));
     await tick();
     expect(field('Eye X')).not.toBeNull();

@@ -670,8 +670,10 @@ describe('editing in a wall view', () => {
     expect(move.x).toBeCloseTo(1);
     expect(move.y).toBeCloseTo(2);
     expect(move.z).toBeCloseTo(2);
-    // Only the lamp moves: its aim point stays
-    expect(move).not.toHaveProperty('aimx');
+    // Its aim point goes with it
+    expect(move.aimx).toBeCloseTo(1);
+    expect(move.aimy).toBeCloseTo(2);
+    expect(move.aimz).toBeCloseTo(-0.5);
   });
 
   test('a lamp has no aim handle in a wall view', () => {
@@ -752,14 +754,14 @@ describe('Place and Aim on the plan', () => {
     return r;
   }
 
-  test('on the floor a click sets x and y and keeps z', () => {
+  test('on the floor a click sets x and y and keeps z, the aim point going with it', () => {
     const { ctl, actions } = setup();
     ctl.syncPointPick({ type: 'point_position' });
     expect(ctl.pointPick).toBe('point_position');
     expect(ctl.tool).toBe('custom');
     ctl.onCustomClick(click(4.5, 2.25));
     expect(actions.updateZone).toHaveBeenCalledTimes(1);
-    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 4.5, y: 2.25 });
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 4.5, y: 2.25, z: 1, aim_x: 4.5, aim_y: 2.25, aim_z: 2 });
     expect(ctl.pointPick).toBeNull();
     expect(ctl.tool).toBe('edit');
   });
@@ -779,7 +781,7 @@ describe('Place and Aim on the plan', () => {
     ctl.syncPointPick({ type: 'point_position' });
     // canvas x = length - along: (4, 1.5) is along 2, up 1.5; depth from the wall is y = 1.2
     ctl.onCustomClick(click(4, 1.5));
-    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 2, y: 1.2, z: 1.5 });
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 2, y: 1.2, z: 1.5, aim_x: 2, aim_y: 1.2, aim_z: 2.5 });
   });
 
   test('on wall:1 the mirrored canvas gives the right world point, and Aim keeps its own depth', () => {
@@ -790,7 +792,7 @@ describe('Place and Aim on the plan', () => {
     ctl.syncPointPick({ type: 'point_position' });
     // wall:1 runs (6,0) to (6,4); canvas (1.5, 2) is along 4 - 1.5 = 2.5, up 2; depth is 6 - 3 = 3
     ctl.onCustomClick(click(1.5, 2));
-    expect(actions.updateZone).toHaveBeenLastCalledWith('p1', { x: 3, y: 2.5, z: 2 });
+    expect(actions.updateZone).toHaveBeenLastCalledWith('p1', { x: 3, y: 2.5, z: 2, aim_x: 3, aim_y: 2.5, aim_z: 3 });
     ctl.syncPointPick({ type: 'aim_point' });
     ctl.onCustomClick(click(3, 0.5));
     expect(actions.updateZone).toHaveBeenLastCalledWith('p1', { aim_x: 3, aim_y: 1, aim_z: 0.5 });
@@ -814,14 +816,14 @@ describe('Place and Aim on the plan', () => {
       return r;
     }
 
-    test('on the floor a click moves x and y, keeps z, the aim point staying, in one update', () => {
+    test('on the floor a click moves x and y, keeps z, the aim point going with it, in one update', () => {
       const { ctl, actions } = lampSetup({ aimx: 3, aimy: 2.5 });
       ctl.syncPointPick({ type: 'lamp_position', lampId: 'lamp-1' });
       expect(ctl.pointPick).toBe('lamp_position');
       expect(ctl.tool).toBe('custom');
       ctl.onCustomClick(click(4, 1));
       expect(actions.updateLamp).toHaveBeenCalledTimes(1);
-      expect(actions.updateLamp).toHaveBeenCalledWith('lamp-1', { x: 4, y: 1, z: lamp.z });
+      expect(actions.updateLamp).toHaveBeenCalledWith('lamp-1', { x: 4, y: 1, z: lamp.z, aimx: 5, aimy: 1.5, aimz: 0 });
       expect(ctl.pointPick).toBeNull();
       expect(ctl.tool).toBe('edit');
     });
@@ -838,9 +840,9 @@ describe('Place and Aim on the plan', () => {
       ctl.setSurface('wall:0');
       ctl.canvas = canvas();
       ctl.syncPointPick({ type: 'lamp_position', lampId: 'lamp-1' });
-      // canvas (3, 2) is along 3, up 2; the lamp is 2 in from the wall; its aim point stays
+      // canvas (3, 2) is along 3, up 2; the lamp is 2 in from the wall; its aim point goes with it
       ctl.onCustomClick(click(3, 2));
-      expect(actions.updateLamp).toHaveBeenLastCalledWith('lamp-1', { x: 3, y: 2, z: 2 });
+      expect(actions.updateLamp).toHaveBeenLastCalledWith('lamp-1', { x: 3, y: 2, z: 2, aimx: 3, aimy: 2, aimz: -0.5 });
       ctl.syncPointPick({ type: 'lamp_aim', lampId: 'lamp-1' });
       // canvas (1, 0.5) is along 5, up 0.5; the aim point is 2 in from the wall
       ctl.onCustomClick(click(1, 0.5));
@@ -1371,19 +1373,29 @@ describe('a calc point moves and aims as a lamp', () => {
     return r;
   }
 
-  test('dragging the point moves it alone: its aim target stays, so it re-aims (one update)', () => {
+  test('dragging the point moves it and its aim target together: its direction is kept (one update)', () => {
     const { ctl, actions } = setup();
     ctl.onMarkerPointerDown(ptr(2, 1), 'p1', 'body');
     ctl.onHostMove(ptr(3, 1.5));
-    // The preview keeps the aim dot still
-    expect(ctl.markerView(ctl.markers[0])).toEqual({ x: 3, y: 1.5, ax: 4, ay: 3 });
+    // The preview carries the aim dot along
+    expect(ctl.markerView(ctl.markers[0])).toEqual({ x: 3, y: 1.5, ax: 5, ay: 3.5 });
     ctl.onHostPointerUp();
     expect(actions.updateZone).toHaveBeenCalledTimes(1);
-    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 3, y: 1.5, z: 1.2 });
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 3, y: 1.5, z: 1.2, aim_x: 5, aim_y: 3.5, aim_z: 1.2 });
   });
 
-  test('dragging the aim dot aims it (aim height kept)', () => {
+  test('without Aim armed, a drag from the aim dot moves the point as a drag from the point does', () => {
     const { ctl, actions } = setup();
+    ctl.onMarkerPointerDown(ptr(4, 3), 'p1', 'aim');
+    ctl.onHostMove(ptr(5, 2));
+    ctl.onHostPointerUp();
+    expect(actions.updateZone).toHaveBeenCalledTimes(1);
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 3, y: 0, z: 1.2, aim_x: 5, aim_y: 2, aim_z: 1.2 });
+  });
+
+  test('Aim armed: dragging the aim dot aims it (aim height kept)', () => {
+    const { ctl, actions } = setup();
+    ctl.toggleTool('aim');
     ctl.onMarkerPointerDown(ptr(4, 3), 'p1', 'aim');
     ctl.onHostMove(ptr(5, 2));
     ctl.onHostPointerUp();
@@ -1398,7 +1410,7 @@ describe('a calc point moves and aims as a lamp', () => {
     expect(ctl.onBackgroundDragStart(ptr(5, 3))).toBe(true);
     ctl.onHostMove(ptr(4, 3.5));
     ctl.onHostPointerUp();
-    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 1, y: 1.5, z: 1.2 });
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 1, y: 1.5, z: 1.2, aim_x: 3, aim_y: 3.5, aim_z: 1.2 });
     expect(ctl.activeTool).toBeNull();
   });
 
@@ -1423,13 +1435,14 @@ describe('a calc point moves and aims as a lamp', () => {
 
   test('aiming a point at itself (same height) is refused', () => {
     const { ctl, actions } = setup();
+    ctl.toggleTool('aim');
     ctl.onMarkerPointerDown(ptr(4, 3), 'p1', 'aim');
     ctl.onHostMove(ptr(2, 1));
     ctl.onHostPointerUp();
     expect(actions.updateZone).not.toHaveBeenCalled();
   });
 
-  test('M and A arm Move and Aim; arrows nudge the point, its aim staying', () => {
+  test('M and A arm Move and Aim; arrows nudge the point, its aim going with it', () => {
     const { ctl, actions } = setup();
     press(ctl, 'm');
     expect(ctl.activeTool).toBe('move');
@@ -1437,7 +1450,7 @@ describe('a calc point moves and aims as a lamp', () => {
     expect(ctl.activeTool).toBe('aim');
     ctl.endTool();
     press(ctl, 'ArrowRight');
-    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 2.1, y: 1, z: 1.2 });
+    expect(actions.updateZone).toHaveBeenCalledWith('p1', { x: 2.1, y: 1, z: 1.2, aim_x: 4.1, aim_y: 3, aim_z: 1.2 });
   });
 
   test('selecting a plane drops an armed Move or Aim', () => {
@@ -1454,7 +1467,7 @@ describe('a calc point moves and aims as a lamp', () => {
     expect(ctl.markers[0]).toMatchObject({ x: 1, y: 2, ax: 1, ay: 2 });
   });
 
-  test('on a wall view the point is a marker in front of it; a drag slides it along and up at its depth, its aim staying', () => {
+  test('on a wall view the point is a marker in front of it; a drag slides it along and up at its depth, its aim going with it', () => {
     const { ctl, actions } = setup();
     ctl.setSurface('wall:0');
     ctl.selectZone('p1');
@@ -1469,6 +1482,8 @@ describe('a calc point moves and aims as a lamp', () => {
     expect(partial.x).toBeCloseTo(3, 9);
     expect(partial.y).toBeCloseTo(1, 9);
     expect(partial.z).toBeCloseTo(2, 9);
-    expect(partial).not.toHaveProperty('aim_x');
+    expect(partial.aim_x).toBeCloseTo(5, 9);
+    expect(partial.aim_y).toBeCloseTo(3, 9);
+    expect(partial.aim_z).toBeCloseTo(2, 9);
   });
 });

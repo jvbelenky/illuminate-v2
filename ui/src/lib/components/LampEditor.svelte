@@ -7,7 +7,7 @@
 	import FixtureSelect from '$lib/workspace/parts/FixtureSelect.svelte';
 	import { fromMeters, unitAbbrev, unitStep } from '$lib/utils/unitConversion';
 	import { attachCeiling, attachWall } from '$lib/utils/lampSticking';
-	import { moveLampKeepingAim } from '$lib/utils/lampMove';
+	import { moveLampWithAim } from '$lib/utils/lampMove';
 	import { roomVertices } from '$lib/utils/roomGeometry';
 	import { onDestroy, untrack } from 'svelte';
 	import AdvancedLampSettingsModal from './AdvancedLampSettingsModal.svelte';
@@ -52,10 +52,10 @@
 	function update(partial: Partial<LampInstance>) {
 		project.updateLamp(lamp.id, partial);
 	}
-	/** Move the lamp alone: its aim point stays where it is, so the lamp re-aims at it. */
+	/** Move the lamp, its aim point with it: the tilt and orientation are kept. */
 	function moveTo(nx: number, ny: number, nz: number) {
 		if (nx === lamp.x && ny === lamp.y && nz === lamp.z) return;
-		update(moveLampKeepingAim(lamp, nx, ny, nz));
+		update(moveLampWithAim(lamp, nx, ny, nz));
 	}
 	// An aim point on the lamp itself has no direction (the backend rejects it).
 	// It is held back here, shown in the fields as invalid, and the next

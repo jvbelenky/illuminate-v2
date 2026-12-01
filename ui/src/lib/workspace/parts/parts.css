@@ -147,8 +147,8 @@
 .ep-addbtns {
 	container-type: inline-size;
 }
-/* Lamp placement buttons: compact, 13 px label (Upper-room breaks at its hyphen), raised fill
-   with an edge so they read as buttons on the editor body; the pictogram in the text colour;
+/* Lamp placement buttons: compact, 13 px label (Upper-room breaks at its hyphen), the fill of
+   the editor's other buttons (no edge); the pictogram in the text colour;
    cyan while pressed or placing. A flex row of equal buttons, each at least as wide as its
    label plus 5 px a side, so a long label (Downlight) widens its own button, never touching its edges */
 .ep-grid.ep-addbtns.add-placements > button.secondary,
@@ -161,13 +161,13 @@
 	font-size: 13px;
 	font-weight: 500;
 	color: var(--color-text);
-	background: var(--color-btn-fill-raised);
-	border: 1px solid color-mix(in srgb, var(--color-text) 28%, transparent);
+	background: var(--color-btn-fill);
+	border: 1px solid transparent;
 }
 .ep-grid.ep-addbtns.add-placements > button.secondary:hover:not(:disabled),
 .ep-grid.ep-addbtns.placements > button.secondary:hover:not(:disabled) {
-	background: var(--color-btn-fill-raised-hover);
-	border-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+	background: var(--color-btn-fill-hover);
+	border-color: transparent;
 }
 .ep-addbtns.add-placements > button.secondary svg,
 .ep-addbtns.placements > button.secondary svg {
@@ -178,7 +178,7 @@
 .ep-grid.ep-addbtns.add-placements > button.secondary[aria-busy='true'],
 .ep-grid.ep-addbtns.placements > button.secondary[aria-busy='true'] {
 	opacity: 1;
-	background: color-mix(in srgb, var(--color-highlight) 30%, var(--color-btn-fill-raised));
+	background: color-mix(in srgb, var(--color-highlight) 30%, var(--color-btn-fill));
 	border-color: var(--color-highlight);
 }
 .ep-grid.ep-addbtns.add-placements,

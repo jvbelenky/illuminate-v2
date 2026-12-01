@@ -135,20 +135,32 @@ export function gridSpacing(g: FieldGrid): number {
 }
 
 /**
+ * One axis of a thinned grid: every k-th step of `pts`, the row centred on the
+ * axis. When the points left over at the ends are odd in number the row sits
+ * half a step off the points themselves, so the margins are equal either way.
+ */
+function thinned(pts: number[], k: number): number[] {
+  if (k <= 1 || pts.length < 2) return pts;
+  const step = pts[1] - pts[0];
+  const kept = Math.floor((pts.length - 1) / k) + 1;
+  const start = (pts[0] + pts[pts.length - 1]) / 2 - ((kept - 1) * k * step) / 2;
+  return Array.from({ length: kept }, (_, i) => start + i * k * step);
+}
+
+/**
  * The grid's points on the canvas, leaving out those outside its mask. With
- * `step` > 1 only every step-th point along each axis (thinned for the screen).
+ * `step` > 1 one marker per step-th point along each axis (thinned for the
+ * screen), centred in the grid.
  */
 export function gridPoints(g: FieldGrid, step = 1): Vertex[] {
-  const us = axisPoints(g.nU, g.u1, g.u2, g.offset);
-  const vs = axisPoints(g.nV, g.v1, g.v2, g.offset);
   const k = Math.max(1, Math.floor(step));
-  // Centre the kept points in a thinned grid
-  const iu = Math.floor(((g.nU - 1) % k) / 2), iv = Math.floor(((g.nV - 1) % k) / 2);
+  const us = thinned(axisPoints(g.nU, g.u1, g.u2, g.offset), k);
+  const vs = thinned(axisPoints(g.nV, g.v1, g.v2, g.offset), k);
   const out: Vertex[] = [];
-  for (let i = iu; i < us.length; i += k) {
-    for (let j = iv; j < vs.length; j += k) {
-      if (g.mask && !pointInPolygon(g.mask, us[i], vs[j])) continue;
-      out.push(gridToCanvas(g, us[i], vs[j]));
+  for (const u of us) {
+    for (const v of vs) {
+      if (g.mask && !pointInPolygon(g.mask, u, v)) continue;
+      out.push(gridToCanvas(g, u, v));
     }
   }
   return out;

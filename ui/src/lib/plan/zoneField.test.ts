@@ -60,6 +60,17 @@ describe('fieldGrid: points on the plan', () => {
     expect(g.clip).toEqual([[6, 0], [0, 0], [0, 3], [6, 3]]);
   });
 
+  it('a thinned grid is centred: equal margins on both sides, whatever is left over', () => {
+    // 50 points over 6 m, every 2nd: 25 markers, one point left over
+    const xs = [...new Set(gridPoints(fieldGrid(plane({ num_x: 50, num_y: 50 }), room)!, 2).map((p) => p[0]))];
+    expect(xs).toHaveLength(25);
+    expect(xs[0]).toBeCloseTo(6 - xs[24], 9);
+    // 5 points, every 2nd: nothing left over, so the markers are points
+    const kept = [...new Set(gridPoints(fieldGrid(plane({ num_x: 5 }), room)!, 2).map((p) => p[0]))];
+    expect(kept).toHaveLength(3);
+    [0.6, 3, 5.4].forEach((x, i) => expect(kept[i]).toBeCloseTo(x, 9));
+  });
+
   it('has no 2D grid for a point', () => {
     expect(fieldGrid({ id: 'pt', type: 'point', name: 'pt', x: 1, y: 1, z: 1 } as CalcZone, room)).toBeNull();
   });
