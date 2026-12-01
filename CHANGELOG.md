@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
 ### Fixed
 - The PDF report, the status bar and the citation name the guv-calcs commit the calculations ran on ("0.10.0+a5082d5") when it is not a release, not only the release number it was built from. Releases of Illuminate now always run a guv-calcs release (this one: 0.11.0)
 - Reflected light is counted wherever results are split by lamp or wavelength: the safety check (each lamp's dose, the dimming it asks for and the overall verdict), the fraction of the eye and skin limits, disinfection rates and eACH, the ozone estimate and the ASHRAE 241 UV airflow all used direct light only, so a room with reflective walls read low. Each wavelength's reflected light is tracked through the bounces, so a room mixing lamp types gets each one's exact share
