@@ -605,8 +605,14 @@ values: result.values as number[][][],
 
 	{#if !$results}
 		<div class="empty-state">
-			<p>No results yet</p>
-			{#if $nextStep.id === 'no-lamps' && onOpenLamps}
+			{#if $nextStep.id === 'calculating'}
+				<p class="empty-busy" data-next-step={$nextStep.id} role="status">{$nextStep.title}</p>
+			{:else}
+				<p>No results yet</p>
+			{/if}
+			{#if $nextStep.id === 'calculating'}
+				<!-- the line above says it -->
+			{:else if $nextStep.id === 'no-lamps' && onOpenLamps}
 				<button type="button" class="secondary next-step-btn" data-next-step={$nextStep.id} onclick={() => onOpenLamps()}>{$nextStep.title}</button>
 			{:else if $nextStep.id === 'lamps-excluded' && onOpenLamps}
 				<button type="button" class="secondary next-step-btn" data-next-step={$nextStep.id} onclick={() => onOpenLamps($lamps.length === 1 ? $lamps[0].id : undefined)}>{$nextStep.title}</button>
@@ -1299,14 +1305,20 @@ values: result.values as number[][][],
 		margin: 0 0 var(--spacing-sm) 0;
 	}
 
+	/* A next step with nothing to click: a plain centred line in its tone, no box */
 	.next-hint {
-		--tone: var(--color-primary);
+		--tone: var(--color-text);
 		margin-top: var(--spacing-md);
-		padding: var(--spacing-sm) var(--spacing-md);
-		text-align: left;
-		border-left: 3px solid var(--tone);
-		border-radius: 0 var(--radius-md) var(--radius-md) 0;
-		background: color-mix(in srgb, var(--tone) 9%, var(--color-bg-secondary));
+	}
+	.empty-state .empty-busy {
+		color: var(--color-text);
+		animation: empty-busy 1.6s ease-in-out infinite;
+	}
+	@keyframes empty-busy {
+		50% { opacity: 0.45; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.empty-state .empty-busy { animation: none; }
 	}
 	/* The empty state's next step as a filled secondary button */
 	.next-step-btn {
@@ -1326,7 +1338,7 @@ values: result.values as number[][][],
 	.next-hint-title {
 		margin: 0;
 		font-weight: 600;
-		color: var(--color-text);
+		color: var(--tone);
 	}
 
 	/* Sections */

@@ -55,6 +55,15 @@ describe('Results next-step buttons', () => {
     expect(performCalculation).toHaveBeenCalledTimes(1);
   });
 
+  it('while calculating the empty panel says so in one plain line: no "No results yet", no box, no button', () => {
+    step.current.set({ id: 'calculating', tone: 'progress', title: 'Calculating…', detail: '', step: 3 });
+    const { container } = render(ZoneStatsPanel, { onOpenLamps: vi.fn(), onOpenZones: vi.fn() });
+    expect(screen.getByRole('status').textContent).toBe('Calculating…');
+    expect(screen.queryByText('No results yet')).toBeNull();
+    expect(container.querySelector('.next-hint')).toBeNull();
+    expect(container.querySelector('.next-step-btn')).toBeNull();
+  });
+
   it('ready to calculate: a Calculate button like the other next steps, which runs the calculation', async () => {
     step.current.set({ id: 'never-calculated', tone: 'info', title: 'Ready to calculate', detail: '', step: 3, actionLabel: 'Calculate', action: 'calculate' });
     render(ZoneStatsPanel, { onOpenLamps: vi.fn(), onOpenZones: vi.fn() });
