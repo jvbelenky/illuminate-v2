@@ -73,5 +73,6 @@ def build_wall_plane(room, wall: WallPlaneInput, vertices, grid_kwargs) -> Surfa
         polygon=polygon,
         normal_offset=wall.normal_offset,
         flip=wall.flip,
+        wall_id=wall.wall_id,  # the plane remembers its wall and follows it
         **grid_kwargs,
     )

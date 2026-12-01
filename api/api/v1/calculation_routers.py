@@ -410,19 +410,23 @@ def export_session_all(session: InitializedSessionDep, request: ExportRequest):
                 'xtick.color': 'black',
                 'ytick.color': 'black',
             })
-            plot_kwargs = {}
+            plot_kwargs, contour_kwargs = {}, {}
             for zone_id, style in request.plot_styles.items():
                 # guv_calcs draws the heatmap, and the contour plot beside it when given levels
-                kwargs = style.contour_kwargs() or style.heatmap_kwargs()
-                zone = session.room.calc_zones.get(zone_id)
-                fields = limit_level_fields(session.room, zone, style.level_limits) if zone is not None and "levels" in kwargs else None
-                if fields:
-                    kwargs["level_fields"] = fields
+                heatmap = style.heatmap_kwargs()
                 if style.title:
-                    kwargs["title"] = style.title
-                plot_kwargs[zone_id] = kwargs
+                    heatmap["title"] = style.title
+                plot_kwargs[zone_id] = heatmap
+                contours = style.contour_kwargs()
+                if contours:
+                    zone = session.room.calc_zones.get(zone_id)
+                    fields = limit_level_fields(session.room, zone, style.level_limits) if zone is not None else None
+                    if fields:
+                        contours["level_fields"] = fields
+                    contour_kwargs[zone_id] = contours
             zip_bytes = session.room.export_zip(
-                include_plots=include_plots, include_report=include_report, plot_kwargs=plot_kwargs,
+                include_plots=include_plots, include_report=include_report,
+                plot_kwargs=plot_kwargs, contour_kwargs=contour_kwargs,
             )
 
         return Response(

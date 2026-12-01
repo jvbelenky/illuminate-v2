@@ -37,15 +37,18 @@ def tlv_fraction(room, standard: PhotStandard) -> Optional[TlvFraction]:
     eye_seconds = eye.exposure_time.total_seconds()
     skin_total = None
     eye_total = None
+    # each lamp's irradiance with its share of the reflected light, as check_lamps counts it
+    skin_by_lamp = skin.calculator.cache.values_by_lamp()
+    eye_by_lamp = eye.calculator.cache.values_by_lamp()
     for lamp_id, lamp in room.lamps.items():
-        if lamp_id not in skin.lamp_cache or lamp_id not in eye.lamp_cache:
+        if lamp_id not in skin_by_lamp or lamp_id not in eye_by_lamp:
             continue
         skin_tlv, eye_tlv = lamp.get_tlvs(standard)
         if skin_tlv is None or eye_tlv is None:
             continue
         # Cached per-lamp values are irradiance (µW/cm²); dose in mJ/cm²
-        skin_dose = skin.lamp_cache[lamp_id].values * skin_seconds / 1e3
-        eye_dose = eye.lamp_cache[lamp_id].values * eye_seconds / 1e3
+        skin_dose = skin_by_lamp[lamp_id] * skin_seconds / 1e3
+        eye_dose = eye_by_lamp[lamp_id] * eye_seconds / 1e3
         skin_part = skin_dose / float(skin_tlv)
         eye_part = eye_dose / float(eye_tlv)
         skin_total = skin_part if skin_total is None else skin_total + skin_part

@@ -1294,7 +1294,7 @@ class PlotStyle(BaseModel):
         return {"show_values": self.show_values, "decimals": self.decimals}
 
     def contour_kwargs(self) -> Optional[dict]:
-        """plot_plane arguments for the contour plot; None without levels."""
+        """guv_calcs plot_contours arguments for the contour plot; None without levels."""
         if not self.levels:
             return None
         return {

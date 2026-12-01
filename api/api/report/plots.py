@@ -69,14 +69,18 @@ def _style(fig, title: str | None = None):
 
 
 def plane_svg(zone, vmin=None, vmax=None, title=None, **plot_kwargs) -> str:
-    """A plane as SVG; `plot_kwargs` go to guv_calcs plot_plane (contour levels and so on)."""
+    """A plane as SVG: a heatmap (`plot_kwargs` go to guv_calcs plot_plane), or
+    with `levels` among them a contour plot (they go to plot_contours)."""
     with _print_style():
         kwargs = dict(plot_kwargs)
-        if vmin is not None:
-            kwargs["vmin"] = vmin
-        if vmax is not None:
-            kwargs["vmax"] = vmax
-        fig, ax = zone.plot(**kwargs)
+        if kwargs.get("levels"):
+            fig, ax = zone.plot_contours(**kwargs)
+        else:
+            if vmin is not None:
+                kwargs["vmin"] = vmin
+            if vmax is not None:
+                kwargs["vmax"] = vmax
+            fig, ax = zone.plot(**kwargs)
         fig.set_size_inches(5.2, 4.2)
         _style(fig, title)
         return fig_to_svg(fig)
