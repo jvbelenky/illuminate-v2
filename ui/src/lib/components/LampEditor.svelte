@@ -99,6 +99,8 @@
 	// slider spans 0-200%; the number box takes up to 1000%.
 	const DIM_SLIDER_MAX = 200;
 	const DIM_MAX = 1000;
+	// A lamp cannot be scaled to nothing (the photometry refuses it): excluding it from the calculation turns it off
+	const DIM_MIN = 1;
 	const dimPercent = $derived(Math.round((lamp.scaling_factor ?? 1) * 100));
 	let dimDrag = $state<number | null>(null);
 	const dimShown = $derived(dimDrag ?? dimPercent);
@@ -109,7 +111,7 @@
 			input.value = String(dimPercent);
 			return;
 		}
-		const pct = Math.min(DIM_MAX, Math.max(0, v));
+		const pct = Math.min(DIM_MAX, Math.max(DIM_MIN, v));
 		input.value = String(pct);
 		const factor = round6(pct / 100);
 		if (factor !== lamp.scaling_factor) update({ scaling_factor: factor });
@@ -439,8 +441,8 @@
 		<div class="dimmer">
 			<span class="field-label">Dimmer</span>
 			<span class="dimrow">
-				<input type="range" min="0" max={DIM_SLIDER_MAX} step="1" value={Math.min(DIM_SLIDER_MAX, dimShown)} aria-label="Dimmer" oninput={(e) => (dimDrag = parseFloat(e.currentTarget.value))} onchange={(e) => commitDimmer(e.currentTarget)} />
-				<input type="number" min="0" max={DIM_MAX} step="1" value={dimShown} aria-label="Dimmer percent" onchange={(e) => commitDimmer(e.currentTarget)} />
+				<input type="range" min={DIM_MIN} max={DIM_SLIDER_MAX} step="1" value={Math.min(DIM_SLIDER_MAX, dimShown)} aria-label="Dimmer" oninput={(e) => (dimDrag = parseFloat(e.currentTarget.value))} onchange={(e) => commitDimmer(e.currentTarget)} />
+				<input type="number" min={DIM_MIN} max={DIM_MAX} step="1" value={dimShown} aria-label="Dimmer percent" onchange={(e) => commitDimmer(e.currentTarget)} />
 				<b>%</b>
 			</span>
 		</div>

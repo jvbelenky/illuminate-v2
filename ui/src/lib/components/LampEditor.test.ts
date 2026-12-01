@@ -377,7 +377,8 @@ describe('LampEditor', () => {
         await screen.findByText('Dimmer');
         const range = container.querySelector('.dimmer input[type="range"]') as HTMLInputElement;
         const box = container.querySelector('.dimmer input[type="number"]') as HTMLInputElement;
-        expect(range.min).toBe('0');
+        expect(range.min).toBe('1');
+        expect(box.min).toBe('1');
         expect(range.max).toBe('200');
         expect(box.max).toBe('1000');
         expect(range.value).toBe('80');
@@ -393,8 +394,13 @@ describe('LampEditor', () => {
         expect(updateSpy).toHaveBeenCalledWith('lamp-1', { scaling_factor: 1.5 });
         await fireEvent.change(box, { target: { value: '1500' } });
         expect(updateSpy).toHaveBeenCalledWith('lamp-1', { scaling_factor: 10 });
-        await fireEvent.change(box, { target: { value: '-5' } });
-        expect(updateSpy).toHaveBeenCalledWith('lamp-1', { scaling_factor: 0 });
+        // Never to nothing: 0 and below stop at 1% (a lamp scaled to 0 is refused by the backend)
+        for (const low of ['0', '-5']) {
+          updateSpy.mockClear();
+          await fireEvent.change(box, { target: { value: low } });
+          expect(updateSpy).toHaveBeenCalledWith('lamp-1', { scaling_factor: 0.01 });
+          expect(box.value).toBe('1');
+        }
       } finally {
         updateSpy.mockRestore();
       }
