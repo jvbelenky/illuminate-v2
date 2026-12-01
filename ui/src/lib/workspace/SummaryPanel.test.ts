@@ -84,7 +84,7 @@ describe('SummaryPanel', () => {
     expect(screen.queryByLabelText('Rename Beacon')).toBeNull();
   });
 
-  it('rows have a details button before the eye: a lamp opens its details, a zone its plot once it has results', async () => {
+  it('rows have a details button after the eye and calculation toggles: a lamp opens its details, a zone its plot once it has results', async () => {
     project.setResults(undefined as never);
     const onLampDetails = vi.fn();
     const noFixture = { ...lamp, id: 'lamp-2', name: 'Bare', preset_id: undefined } as unknown as LampInstance;

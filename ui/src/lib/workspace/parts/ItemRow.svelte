@@ -29,7 +29,7 @@
 		onDelete?: () => void;
 		copyDisabled?: boolean;
 		deleteDisabled?: boolean;
-		/** With it the row has a details button before its toggles: a zone's plot window, a lamp's details window. */
+		/** With it the row has a details button after its toggles: a zone's plot window, a lamp's details window. */
 		onDetails?: () => void;
 		detailsLabel?: string;
 		detailsIcon?: 'plot' | 'info';
@@ -130,20 +130,6 @@
 		<span class="divider" aria-hidden="true"></span>
 		{/if}
 		<span class="toggles">
-		{#if onDetails}
-		<button type="button" class="icon-toggle details" disabled={detailsDisabled} onclick={(e) => { e.stopPropagation(); onDetails(); }} aria-label="{label}: {detailsLabel}" title={detailsLabel}>
-			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-				{#if detailsIcon === 'plot'}
-					<path d="M3 3v18h18" />
-					<path d="M7 15l4-5 3 3 5-7" />
-				{:else}
-					<circle cx="12" cy="12" r="10" />
-					<line x1="12" y1="11" x2="12" y2="17" />
-					<line x1="12" y1="7.5" x2="12" y2="7.5" />
-				{/if}
-			</svg>
-		</button>
-		{/if}
 		<button
 			type="button"
 			class="icon-toggle"
@@ -184,6 +170,20 @@
 				<line x1="14" y1="18" x2="16" y2="18" />
 				{#if !enabled}
 					<line x1="1" y1="1" x2="23" y2="23" />
+				{/if}
+			</svg>
+		</button>
+		{/if}
+		{#if onDetails}
+		<button type="button" class="icon-toggle details" disabled={detailsDisabled} onclick={(e) => { e.stopPropagation(); onDetails(); }} aria-label="{label}: {detailsLabel}" title={detailsLabel}>
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				{#if detailsIcon === 'plot'}
+					<path d="M3 3v18h18" />
+					<path d="M7 15l4-5 3 3 5-7" />
+				{:else}
+					<circle cx="12" cy="12" r="10" />
+					<line x1="12" y1="11" x2="12" y2="17" />
+					<line x1="12" y1="7.5" x2="12" y2="7.5" />
 				{/if}
 			</svg>
 		</button>
