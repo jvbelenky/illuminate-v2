@@ -10,6 +10,8 @@ from fastapi.responses import JSONResponse
 from guv_calcs import Spectrum, PhotStandard, get_tlvs
 from guv_calcs.io import load_spectrum_file
 
+from .guv_version import guv_calcs_version
+
 # === Utility Router Initialization ===
 utility_router = APIRouter()
 
@@ -39,14 +41,10 @@ async def get_health(request:Request):
         "Use this to detect deprecations or unsupported versions."
     ),)
 async def get_version(request:Request):
-    try:
-        from guv_calcs import __version__ as guv_calcs_version
-    except ImportError:
-        guv_calcs_version = "unknown"
     return {
         "app": request.app.title,
         "version": request.app.version,
-        "guv_calcs_version": guv_calcs_version
+        "guv_calcs_version": guv_calcs_version()
     }
 
 

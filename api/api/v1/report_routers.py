@@ -10,6 +10,7 @@ from api.report.context import build_report_context, Versions, ReportDataError
 from api.report.plots import attach_plots
 from api.report.render import render_pdf, WeasyPrintUnavailable
 from api.report.validation import decode_images, ReportValidationError
+from .guv_version import guv_calcs_version
 from .session_helpers import InitializedSessionDep, locked_session, _log_and_raise
 from .session_schemas import ReportRequest
 
@@ -35,11 +36,7 @@ def generate_report_pdf(body: ReportRequest, session: InitializedSessionDep, req
         images = decode_images(body.images)
     except ReportValidationError as e:
         raise HTTPException(status_code=422, detail=e.detail)
-    try:
-        from guv_calcs import __version__ as guv_version
-    except ImportError:
-        guv_version = "unknown"
-    versions = Versions(app=request.app.version, guv_calcs=guv_version)
+    versions = Versions(app=request.app.version, guv_calcs=guv_calcs_version())
     try:
         with locked_session(session):
             try:
