@@ -1917,6 +1917,12 @@
             "title": "Lamp Type",
             "type": "string"
           },
+          "legacy": {
+            "default": false,
+            "description": "A retired product, kept so older projects still load",
+            "title": "Legacy",
+            "type": "boolean"
+          },
           "name": {
             "description": "Human-readable display name",
             "title": "Name",
@@ -1945,17 +1951,18 @@
             "title": "Lamp Types",
             "type": "array"
           },
-          "presets_222nm": {
+          "presets": {
+            "description": "Built-in presets of every lamp type, legacy ones last",
             "items": {
               "$ref": "#/components/schemas/LampPresetInfo"
             },
-            "title": "Presets 222Nm",
+            "title": "Presets",
             "type": "array"
           }
         },
         "required": [
           "lamp_types",
-          "presets_222nm"
+          "presets"
         ],
         "title": "LampSelectionOptions",
         "type": "object"
@@ -9478,7 +9485,7 @@
     },
     "/api/v1/lamps/presets": {
       "get": {
-        "description": "Returns the built-in 222nm KrCl lamp presets available for selection. These can be loaded directly using their ID with Lamp.from_keyword.",
+        "description": "Returns the built-in lamp presets (222 nm KrCl and 254 nm LP Hg) available for selection. These can be loaded directly using their ID with Lamp.from_keyword.",
         "operationId": "get_lamp_presets_api_v1_lamps_presets_get",
         "responses": {
           "200": {
@@ -9496,7 +9503,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Get available 222nm lamp presets",
+        "summary": "Get available lamp presets",
         "tags": [
           "Lamps"
         ]

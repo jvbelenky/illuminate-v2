@@ -71,7 +71,8 @@ async function openFold(name: 'Geometry' | 'Display') {
 
 const fixtures: FixtureOption[] = [
   { key: 'preset:beacon', label: 'Beacon', group: 'Presets (222 nm)' },
-  { key: 'preset:ushio_b1', label: 'USHIO B1', group: 'Presets (222 nm)' },
+  { key: 'preset:ushio_b1', label: 'USHIO B1', group: 'Presets (222 nm)', lampType: 'krcl_222' },
+  { key: 'preset:airia_aa_c_100', label: 'AiriA Cirrus AA-C-100', group: 'Presets (254 nm)', lampType: 'lp_254' },
   { key: 'custom:c2', label: 'My 254 Lamp', group: 'Custom lamps' },
 ];
 
@@ -87,11 +88,11 @@ describe('LampEditor', () => {
     vi.mocked(getLampOptions).mockResolvedValue({
       lamp_types: [
         { id: 'krcl_222', name: 'Krypton chloride (222 nm)', wavelength: 222, requires_custom_ies: false, has_presets: true },
-        { id: 'lp_254', name: 'Low-pressure mercury (254 nm)', wavelength: 254, requires_custom_ies: true, has_presets: false },
+        { id: 'lp_254', name: 'Low-pressure mercury (254 nm)', wavelength: 254, requires_custom_ies: false, has_presets: true },
       ],
-      presets_222nm: [
-        { id: 'beacon', name: 'Beacon', lamp_type: 'krcl_222', wavelength: 222, has_ies: true, has_spectrum: true },
-        { id: 'ushio_b1', name: 'USHIO B1', lamp_type: 'krcl_222', wavelength: 222, has_ies: true, has_spectrum: false },
+      presets: [
+        { id: 'beacon', name: 'Beacon', lamp_type: 'krcl_222', wavelength: 222, has_ies: true, has_spectrum: true, legacy: false },
+        { id: 'ushio_b1', name: 'USHIO B1', lamp_type: 'krcl_222', wavelength: 222, has_ies: true, has_spectrum: false, legacy: false },
       ],
     });
   });
@@ -114,8 +115,8 @@ describe('LampEditor', () => {
     expect(container.querySelector('#lamp-type')).toBeNull();
     const select = screen.getByLabelText('Fixture') as HTMLSelectElement;
     expect(select.value).toBe('preset:beacon');
-    expect(Array.from(select.querySelectorAll('optgroup')).map((g) => g.label)).toEqual(['Presets (222 nm)', 'Custom lamps']);
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Choose a fixture…', 'Beacon', 'USHIO B1', 'My 254 Lamp', 'Add custom lamp…']);
+    expect(Array.from(select.querySelectorAll('optgroup')).map((g) => g.label)).toEqual(['Presets (222 nm)', 'Presets (254 nm)', 'Custom lamps']);
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Choose a fixture…', 'Beacon', 'USHIO B1', 'AiriA Cirrus AA-C-100', 'My 254 Lamp', 'Add custom lamp…']);
     expect(select.parentElement?.querySelector('button')?.textContent?.trim()).toBe('Details...');
   });
 
@@ -133,6 +134,18 @@ describe('LampEditor', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(screen.queryByLabelText('Dimmer')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Geometry' })).toBeNull();
+  });
+
+  it('choosing a 254 nm preset makes the lamp low-pressure mercury', async () => {
+    const updateSpy = vi.spyOn(project, 'updateLamp').mockImplementation(() => {});
+    try {
+      renderEditor({ ...mockLamp, preset_id: undefined, has_ies_file: false });
+      await fireEvent.change(screen.getByLabelText('Fixture'), { target: { value: 'preset:airia_aa_c_100' } });
+      const [, partial] = updateSpy.mock.calls[0];
+      expect(partial).toEqual({ lamp_type: 'lp_254', preset_id: 'airia_aa_c_100', custom_lamp_id: undefined });
+    } finally {
+      updateSpy.mockRestore();
+    }
   });
 
   it('choosing a preset sets it on the lamp and keeps its position and aim', async () => {

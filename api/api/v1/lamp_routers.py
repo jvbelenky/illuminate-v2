@@ -65,7 +65,16 @@ REPORT_URLS: Dict[str, str] = {}
 # reports.osluv.org. Each file lives in ui/static/reports/; the value is its
 # path relative to the app's base path (the UI resolves it against the base,
 # so /test deploys link correctly). These take precedence over the probe.
-LOCAL_REPORTS: Dict[str, str] = {}
+LOCAL_REPORTS: Dict[str, str] = {
+    "faruv_krypton_11": "reports/faruv_krypton_11.pdf",
+    "faruv_krypton_36": "reports/faruv_krypton_36.pdf",
+    # One Intertek report covers the whole Cirrus range
+    "airia_aa_c_100": "reports/airia_cirrus_intertek.pdf",
+    "airia_aa_c_200": "reports/airia_cirrus_intertek.pdf",
+    "airia_aa_c_350": "reports/airia_cirrus_intertek.pdf",
+    "airia_aa_c_1400": "reports/airia_cirrus_intertek.pdf",
+    "airia_aa_c_2300": "reports/airia_cirrus_intertek.pdf",
+}
 
 def _init_report_urls():
     """Probe report URLs once at import time, store results."""
@@ -99,13 +108,21 @@ class LampType(str, Enum):
     OTHER = "Other (custom wavelength)"
 
 
-# Human-readable names for the built-in 222nm lamps
+# Human-readable names for the built-in lamps. A preset guv-calcs marks
+# legacy (a retired product) says so in its name and sorts last.
 LAMP_DISPLAY_NAMES: Dict[str, str] = {
     "aerolamp": "Aerolamp DevKit",
-    "beacon": "Beacon",
+    "airia_aa_c_100": "AiriA Cirrus AA-C-100",
+    "airia_aa_c_200": "AiriA Cirrus AA-C-200",
+    "airia_aa_c_350": "AiriA Cirrus AA-C-350",
+    "airia_aa_c_1400": "AiriA Cirrus AA-C-1400",
+    "airia_aa_c_2300": "AiriA Cirrus AA-C-2300",
+    "beacon": "Beacon (Legacy)",
+    "faruv_krypton_11": "Far UV Krypton-11",
+    "faruv_krypton_36": "Far UV Krypton-36",
     "lumenizer_zone": "Lumenizer Zone",
     "nukit_lantern": "NuKit Lantern",
-    "nukit_torch": "NuKit Torch",
+    "nukit_torch_v1": "NuKit Torch v1 (Legacy)",
     "sterilray": "Sterilray Germbuster Sabre",
     "ushio_b1": "USHIO B1",
     "ushio_b1.5": "USHIO B1.5",
@@ -140,40 +157,43 @@ class LampPresetInfo(BaseModel):
     has_ies: bool = Field(default=True)
     has_spectrum: bool = Field(default=True)
     default_placement_mode: Optional[str] = Field(default=None, description="Default placement mode from lamp config")
+    legacy: bool = Field(default=False, description="A retired product, kept so older projects still load")
 
 
 class LampSelectionOptions(BaseModel):
     """Available options for lamp selection"""
     lamp_types: List[LampTypeInfo]
-    presets_222nm: List[LampPresetInfo]
+    presets: List[LampPresetInfo] = Field(description="Built-in presets of every lamp type, legacy ones last")
 
 
 # ----------------------------
 # Pre-built Presets List (computed once at module level)
 # ----------------------------
+def _preset_wavelength(config: dict) -> int:
+    return int(round(config.get("peak_wavelength") or 222))
+
+
 def _build_presets() -> List[LampPresetInfo]:
     """Build presets list once. Called at module level after schema classes are defined."""
     presets = []
     for lamp_key in VALID_LAMPS:
-        display_name = LAMP_DISPLAY_NAMES.get(lamp_key, lamp_key.replace("_", " ").title())
-        placement_mode = None
-        try:
-            _, config = resolve_keyword(lamp_key)
-            placement_mode = config.get("placement", {}).get("mode")
-        except KeyError:
-            pass
+        _, config = resolve_keyword(lamp_key)
+        wavelength = _preset_wavelength(config)
         presets.append(LampPresetInfo(
             id=lamp_key,
-            name=display_name,
-            lamp_type="Krypton chloride (222 nm)",
-            wavelength=222,
+            name=LAMP_DISPLAY_NAMES.get(lamp_key, lamp_key.replace("_", " ").title()),
+            lamp_type=LampType.LP_254.value if wavelength == 254 else LampType.KRCL_222.value,
+            wavelength=wavelength,
             has_ies=True,
-            has_spectrum=True,
-            default_placement_mode=placement_mode,
+            has_spectrum=config.get("spectrum_file") is not None,
+            default_placement_mode=config.get("placement", {}).get("mode"),
+            legacy=bool(config.get("legacy", False)),
         ))
-    return presets
+    # Current products first, retired ones at the bottom; each part keeps the
+    # catalog's (alphabetical) order.
+    return sorted(presets, key=lambda p: p.legacy)
 
-_PRESETS_222NM = _build_presets()
+_PRESETS = _build_presets()
 
 
 # ----------------------------
@@ -200,8 +220,8 @@ def get_lamp_types():
             id="lp_254",
             name="Low-pressure mercury (254 nm)",
             wavelength=254,
-            requires_custom_ies=True,
-            has_presets=False,
+            requires_custom_ies=False,
+            has_presets=True,
         ),
         LampTypeInfo(
             id="other",
@@ -215,16 +235,16 @@ def get_lamp_types():
 
 @lamp_router.get(
     "/lamps/presets",
-    summary="Get available 222nm lamp presets",
+    summary="Get available lamp presets",
     description=(
-        "Returns the built-in 222nm KrCl lamp presets available for selection. "
+        "Returns the built-in lamp presets (222 nm KrCl and 254 nm LP Hg) available for selection. "
         "These can be loaded directly using their ID with Lamp.from_keyword."
     ),
     response_model=List[LampPresetInfo],
 )
 def get_lamp_presets():
-    """Get the available built-in 222nm lamp presets."""
-    return list(_PRESETS_222NM)
+    """Get the available built-in lamp presets."""
+    return list(_PRESETS)
 
 
 @lamp_router.get(
@@ -240,7 +260,7 @@ def get_lamp_options():
     """Get all lamp selection options for UI population."""
     return LampSelectionOptions(
         lamp_types=get_lamp_types(),
-        presets_222nm=get_lamp_presets(),
+        presets=get_lamp_presets(),
     )
 
 
@@ -268,14 +288,16 @@ def get_preset_details(preset_id: str):
             detail=f"Preset '{preset_id}' not found. Valid presets: {VALID_LAMPS}"
         )
 
-    display_name = LAMP_DISPLAY_NAMES.get(preset_id.lower(), preset_id.replace("_", " ").title())
+    info = next(p for p in _PRESETS if p.id == preset_id.lower())
+    data = "IES and spectrum data" if info.has_spectrum else "IES data"
 
     return {
-        "id": preset_id.lower(),
-        "name": display_name,
-        "description": f"Built-in 222nm KrCl lamp with pre-loaded IES and spectrum data",
-        "lamp_type": "Krypton chloride (222 nm)",
-        "wavelength": 222,
+        "id": info.id,
+        "name": info.name,
+        "description": f"Built-in {info.lamp_type} lamp with pre-loaded {data}",
+        "lamp_type": info.lamp_type,
+        "wavelength": info.wavelength,
+        "legacy": info.legacy,
         "load_method": "Lamp.from_keyword",
         "requires_ies_upload": False,
         "requires_spectrum_upload": False,

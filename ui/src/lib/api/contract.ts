@@ -166,3 +166,9 @@ export type ZoneLimit = components['schemas']['ZoneLimit'];
 export type SessionZoneInput = components['schemas']['SessionZoneInput'];
 export type SessionZoneState = components['schemas']['SessionZoneState'];
 export type SetUnitsZoneCoords = components['schemas']['SetUnitsZoneCoords'];
+
+/** A built-in lamp preset (`GET /lamps/options`): its own type and wavelength, and whether it is a retired (legacy) product. */
+export type LampPresetInfo = components['schemas']['LampPresetInfo'];
+export type LampTypeInfo = components['schemas']['LampTypeInfo'];
+/** Lamp types and every built-in preset, legacy ones last (`GET /lamps/options`). */
+export type LampSelectionOptions = components['schemas']['LampSelectionOptions'];

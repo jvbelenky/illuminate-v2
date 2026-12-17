@@ -341,7 +341,8 @@ def _create_lamp_from_input(lamp_input, units=None) -> Lamp:
             aimz=lamp_input.aimz,
             scaling_factor=lamp_input.scaling_factor,
         )
-        lamp.preset_id = lamp_input.preset_id
+        # The current key, also for an old one that is now an alias (nukit_torch)
+        lamp.preset_id = resolve_keyword(lamp_input.preset_id)[0]
         logger.info(f"Created preset lamp: has_ies={lamp.ies is not None}")
     elif lamp_input.lamp_type == "other":
         # No wavelength is a valid state: the user hasn't entered one yet, or it

@@ -57,7 +57,8 @@
 	import { stickStateOf } from '$lib/utils/lampSticking';
 	import { floorplanImage } from '$lib/stores/floorplanImage';
 	import type { LampInstance, LampStick, CalcZone, ZoneDisplayMode, SceneObject } from '$lib/types/project';
-	import { defaultLamp, defaultZone, defaultObject, nextStructureName, ROOM_DEFAULTS } from '$lib/types/project';
+	import { defaultLamp, defaultZone, defaultObject, nextStructureName, presetLampType, ROOM_DEFAULTS } from '$lib/types/project';
+	import type { LampPresetInfo } from '$lib/types/project';
 	import { userSettings } from '$lib/stores/settings';
 	import SettingsModal from '$lib/components/SettingsModal.svelte';
 	import type { IsosurfaceData } from '$lib/utils/isosurface';
@@ -94,12 +95,17 @@
 	let showLampManager = $state(false);
 	let showStartChooser = $state(false);
 	// Fixtures the lamp editor's dropdown offers: built-in presets and the custom lamp library
-	let lampPresets = $state<{ id: string; name: string }[]>([]);
+	let lampPresets = $state<LampPresetInfo[]>([]);
 	onMount(() => {
-		getLampOptionsCached().then((o) => (lampPresets = o.presets_222nm.filter((p) => p.id !== 'custom'))).catch(() => {});
+		getLampOptionsCached().then((o) => (lampPresets = o.presets.filter((p) => p.id !== 'custom'))).catch(() => {});
 	});
+	const presetFixture = (p: LampPresetInfo): FixtureOption => ({
+		key: `preset:${p.id}`, label: p.name, group: `Presets (${p.wavelength} nm)`, lampType: presetLampType(p),
+	});
+	// Grouped by wavelength (222 nm first); legacy presets already come last
 	const planFixtures = $derived<FixtureOption[]>([
-		...lampPresets.map((p) => ({ key: `preset:${p.id}`, label: p.name, group: 'Presets (222 nm)' })),
+		...lampPresets.filter((p) => p.wavelength !== 254).map(presetFixture),
+		...lampPresets.filter((p) => p.wavelength === 254).map(presetFixture),
 		...$customLamps.map((d) => ({ key: `custom:${d.id}`, label: d.name, group: 'Custom lamps' })),
 	]);
 	/** The local placement a lamp was created at, stuck to that placement's surfaces (as the lamp editor's fallback does). */
@@ -808,7 +814,7 @@
 					// Validate against available lamp options (match by ID or display name)
 					const lampOptions = await getLampOptionsCached();
 					const needle = previewLampId.toLowerCase();
-					const validPreset = lampOptions.presets_222nm.find(
+					const validPreset = lampOptions.presets.find(
 						p => p.id !== 'custom' && (p.id === needle || p.name.toLowerCase() === needle)
 					);
 
@@ -854,11 +860,11 @@
 	 * size, wall clearance, tilt), then calculate. Shared by ?preview_lamp and
 	 * the "typical room" start option.
 	 */
-	async function placePresetLampAndCalculate(preset: { id: string; name: string; default_placement_mode?: string }, lampName = preset.name) {
+	async function placePresetLampAndCalculate(preset: LampPresetInfo, lampName = preset.name) {
 		const placementMode = (preset.default_placement_mode as 'downlight' | 'corner' | 'edge' | 'horizontal') || 'downlight';
 		const newLamp = defaultLamp($room, $lamps, placementMode, $userSettings.units);
 		newLamp.name = lampName;
-		newLamp.lamp_type = 'krcl_222';
+		newLamp.lamp_type = presetLampType(preset);
 		newLamp.preset_id = preset.id;
 		const lampId = await project.addLamp(newLamp);
 
@@ -924,7 +930,7 @@
 			project.updateRoom({ x: 13, y: 20, z: 9 });
 			await project.refreshStandardZones();
 			const options = await getLampOptionsCached();
-			const preset = options.presets_222nm.find(p => p.id === 'ushio_b1') ?? options.presets_222nm.find(p => p.id !== 'custom');
+			const preset = options.presets.find(p => p.id === 'ushio_b1') ?? options.presets.find(p => p.id !== 'custom');
 			if (preset) await placePresetLampAndCalculate(preset, `Lamp ${$lamps.length + 1}`);
 			// A finished setup lands on the summary
 			finishEditing();
@@ -1127,8 +1133,8 @@
 		const newLamp = defaultLamp($room, $lamps, s.lampPlacement, s.units);
 		newLamp.name = `Lamp ${$lamps.length + 1}`;
 		newLamp.lamp_type = s.lampType;
-		if (s.lampType === 'krcl_222' && s.lampPreset222) {
-			newLamp.preset_id = s.lampPreset222;
+		if (s.lampType !== 'other' && s.lampPreset) {
+			newLamp.preset_id = s.lampPreset;
 		} else if (s.lampType === 'lp_254' || s.lampType === 'other') {
 			newLamp.preset_id = 'custom';
 		}

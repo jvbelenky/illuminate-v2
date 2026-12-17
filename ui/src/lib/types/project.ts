@@ -5,6 +5,7 @@ import type { CeilingLayout } from '$lib/ceiling/ceilingLayout';
 
 import { DEFAULT_UNITS, fromMeters, isMetric, roundToUnit, type LengthUnit } from '$lib/utils/unitConversion';
 import type { EmitterOffset, GuvStandard, HousingFaceToken, HousingRoll, ZoneLimit } from '$lib/api/contract';
+export type { LampPresetInfo, LampTypeInfo, LampSelectionOptions } from '$lib/api/contract';
 import type { AdvancedLampUpdate } from '$lib/api/client';
 import { roomVertices, wallIdsFor, surfaceIdsFor, polygonEdgeLengths, pointInPolygon, polygonCentroid, type RoomOutline } from '$lib/utils/roomGeometry';
 import { roomFillGeometry } from '$lib/utils/zoneFootprint';
@@ -595,28 +596,9 @@ export interface Project {
   lastModified: string;
 }
 
-// Lamp preset info from API
-export interface LampPresetInfo {
-  id: string;
-  name: string;
-  lamp_type: string;
-  wavelength: number;
-  has_ies: boolean;
-  has_spectrum: boolean;
-  default_placement_mode?: string;
-}
-
-export interface LampTypeInfo {
-  id: string;
-  name: string;
-  wavelength: number;
-  requires_custom_ies: boolean;
-  has_presets: boolean;
-}
-
-export interface LampSelectionOptions {
-  lamp_types: LampTypeInfo[];
-  presets_222nm: LampPresetInfo[];
+/** The lamp type a built-in preset makes: 254 nm presets are low-pressure mercury, the rest KrCl. */
+export function presetLampType(preset: { wavelength: number }): LampType {
+  return preset.wavelength === 254 ? 'lp_254' : 'krcl_222';
 }
 
 // Centralized default values - use these instead of hardcoding

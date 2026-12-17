@@ -1,8 +1,12 @@
+import type { LampType } from '$lib/types/project';
+
 /** A fixture the plan can put on a lamp: a built-in preset, a custom library lamp, or "same as" a placed lamp. */
 export interface FixtureOption {
   key: string;
   label: string;
   group: string;
+  /** The lamp type a built-in preset makes (a library lamp brings its own). */
+  lampType?: LampType;
 }
 
 /** The fixture key of a placed lamp ('' when it has none yet). */

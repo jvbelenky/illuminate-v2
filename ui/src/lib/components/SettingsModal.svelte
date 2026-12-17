@@ -5,6 +5,7 @@
 	import { isMobile } from '$lib/stores/viewport';
 	import { project } from '$lib/stores/project';
 	import type { PlaneCalcMode, ZoneDisplayMode, LampPresetInfo } from '$lib/types/project';
+	import { presetLampType } from '$lib/types/project';
 	import { getLampOptionsCached, getEfficacySpecies, getEfficacyWavelengths  } from '$lib/api/client';
 	import { PLACEMENT_MODES, type PlacementMode } from '$lib/utils/lampPlacement';
 	import { unitAbbrev, unitLabel, unitStep, lengthFactor, roundToUnit, LENGTH_UNITS, type LengthUnit } from '$lib/utils/unitConversion';
@@ -26,7 +27,9 @@
 	let activeTab = $state<Tab>(initialTab);
 
 	// Lamp presets (fetched from API)
-	let presets222 = $state<LampPresetInfo[]>([]);
+	let presets = $state<LampPresetInfo[]>([]);
+	// The presets of the chosen default lamp type
+	const typePresets = $derived(presets.filter((p) => presetLampType(p) === draft.lampType));
 	let presetsLoading = $state(false);
 
 	// Species data (fetched from API)
@@ -114,7 +117,7 @@
 		presetsLoading = true;
 		try {
 			const options = await getLampOptionsCached();
-			presets222 = options.presets_222nm;
+			presets = options.presets;
 		} catch (e) {
 			console.warn('[settings] Failed to load lamp presets:', e);
 		} finally {
@@ -328,8 +331,8 @@
 							<div class="form-inline">
 								<label for="lamp-type">Lamp type</label>
 								<select id="lamp-type" class="compact" bind:value={draft.lampType} onchange={() => {
-									if (draft.lampType !== 'krcl_222') {
-										draft.lampPreset222 = '';
+									if (!presets.some((p) => p.id === draft.lampPreset && presetLampType(p) === draft.lampType)) {
+										draft.lampPreset = '';
 									}
 								}}>
 									<option value="krcl_222">222 nm (KrCl)</option>
@@ -338,17 +341,17 @@
 								</select>
 							</div>
 
-							{#if draft.lampType === 'krcl_222'}
+							{#if draft.lampType !== 'other'}
 								<div class="form-inline">
-									<label for="lamp-preset">222nm preset</label>
+									<label for="lamp-preset">Preset</label>
 									{#if presetsLoading}
 										<select id="lamp-preset" class="compact" disabled>
 											<option>Loading...</option>
 										</select>
 									{:else}
-										<select id="lamp-preset" class="compact" bind:value={draft.lampPreset222}>
+										<select id="lamp-preset" class="compact" bind:value={draft.lampPreset}>
 											<option value="">None</option>
-											{#each presets222 as preset}
+											{#each typePresets as preset}
 												<option value={preset.id}>{preset.name}</option>
 											{/each}
 										</select>

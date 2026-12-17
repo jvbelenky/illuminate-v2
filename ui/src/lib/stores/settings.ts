@@ -61,7 +61,7 @@ export interface UserSettings {
   // Lamp defaults
   lampType: LampType;
   lampPlacement: PlacementMode;
-  lampPreset222: string;  // preset_id for 222nm lamps ('' = none, 'custom', or a preset id)
+  lampPreset: string;  // preset_id for new lamps of lampType ('' = none, or a preset id of that type)
 
   // Results defaults
   resultSpecies: string[];  // species names for results figure
@@ -121,7 +121,7 @@ export const SETTINGS_DEFAULTS: UserSettings = {
   // Lamp defaults
   lampType: 'krcl_222',
   lampPlacement: 'downlight',
-  lampPreset222: '',  // None selected
+  lampPreset: '',  // None selected
 
   // Results defaults
   resultSpecies: ['Human coronavirus', 'Influenza virus', 'Staphylococcus aureus'],
@@ -169,6 +169,12 @@ function loadSettings(): UserSettings {
       if (parsed.standard && standardMigration[parsed.standard]) {
         parsed.standard = standardMigration[parsed.standard];
       }
+      // The default preset was 222 nm only (lampPreset222); it now covers every lamp type
+      if (parsed.lampPreset222 !== undefined) {
+        if (parsed.lampPreset === undefined) parsed.lampPreset = parsed.lampPreset222;
+        delete parsed.lampPreset222;
+      }
+      if (parsed.lampPreset === 'nukit_torch') parsed.lampPreset = 'nukit_torch_v1';
       // Ensure defaultUnits exists (backfill from units)
       if (parsed.defaultUnits === undefined && parsed.units) {
         parsed.defaultUnits = parsed.units;

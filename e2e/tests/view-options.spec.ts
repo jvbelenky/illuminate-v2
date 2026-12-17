@@ -47,7 +47,7 @@ test.describe('View options apply to the 2D plan as to 3D', () => {
     await waitForSession(page);
     await openStep(page, 'lamps');
     await addLamp(page);
-    await fixtureSelect(page).selectOption({ label: 'Beacon' });
+    await fixtureSelect(page).selectOption({ label: 'Aerolamp DevKit' });
     const button = lampEditor(page).getByRole('group', { name: 'Placement' }).getByRole('button', { name: 'Downlight' });
     await expect(button).toBeEnabled({ timeout: 15_000 });
     await button.click();

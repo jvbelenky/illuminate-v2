@@ -17,11 +17,11 @@ class TestLampOptions:
         ids = [t["id"] for t in data["lamp_types"]]
         assert "krcl_222" in ids
 
-    def test_returns_222nm_presets(self, client):
+    def test_returns_presets(self, client):
         resp = client.get(f"{API}/lamps/options")
         assert resp.status_code == 200
         data = resp.json()
-        presets = data["presets_222nm"]
+        presets = data["presets"]
         assert len(presets) >= 1
         # All presets should have an id and name
         for p in presets:
@@ -33,7 +33,7 @@ class TestLampOptions:
         preset list — the upload entry point lives in the frontend dropdown."""
         resp = client.get(f"{API}/lamps/options")
         assert resp.status_code == 200
-        presets = resp.json()["presets_222nm"]
+        presets = resp.json()["presets"]
         ids = [p["id"] for p in presets]
         assert "custom" not in ids
         assert all(p["has_ies"] for p in presets)

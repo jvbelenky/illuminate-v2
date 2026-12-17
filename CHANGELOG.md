@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- New fixtures: the Far UV Technologies Krypton-11 and Krypton-36 (222 nm), and the AiriA Cirrus AA-C-100, AA-C-200, AA-C-350, AA-C-1400 and AA-C-2300 (254 nm upper-room wall fixtures). Each links its test report, hosted by Illuminate
+- 254 nm fixtures are offered alongside 222 nm ones: the fixture list groups presets by wavelength, choosing one makes the lamp low-pressure mercury, and Settings can make a 254 nm preset the default for new lamps
+
+### Changed
+- Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
+
 ### Fixed
 - A fixture's "View Full Report" link could stay missing until the server restarted, if the fixture's details were loaded before the server finished checking which reports exist
 

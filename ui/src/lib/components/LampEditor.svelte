@@ -284,8 +284,8 @@
 
 	/**
 	 * Put a fixture on the lamp, keeping its position, aim and other settings;
-	 * one undo step. A built-in preset is a 222 nm lamp; a library lamp brings
-	 * its own type. "Add custom lamp…" opens the manager without touching the
+	 * one undo step. A built-in preset sets the lamp type it makes (222 or
+	 * 254 nm); a library lamp brings its own type. "Add custom lamp…" opens the manager without touching the
 	 * lamp; a definition saved there is applied to it.
 	 */
 	async function chooseFixture(key: string) {
@@ -293,7 +293,8 @@
 			const defId = key.slice('custom:'.length);
 			await project.history.batch('Choose fixture', () => project.applyCustomLamp(lamp.id, defId));
 		} else if (key.startsWith('preset:')) {
-			update({ lamp_type: 'krcl_222', preset_id: key.slice('preset:'.length), custom_lamp_id: undefined });
+			const lampType = fixtures.find((f) => f.key === key)?.lampType ?? 'krcl_222';
+			update({ lamp_type: lampType, preset_id: key.slice('preset:'.length), custom_lamp_id: undefined });
 		}
 	}
 

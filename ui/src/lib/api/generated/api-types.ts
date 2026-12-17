@@ -363,8 +363,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get available 222nm lamp presets
-         * @description Returns the built-in 222nm KrCl lamp presets available for selection. These can be loaded directly using their ID with Lamp.from_keyword.
+         * Get available lamp presets
+         * @description Returns the built-in lamp presets (222 nm KrCl and 254 nm LP Hg) available for selection. These can be loaded directly using their ID with Lamp.from_keyword.
          */
         get: operations["get_lamp_presets_api_v1_lamps_presets_get"];
         put?: never;
@@ -2469,6 +2469,12 @@ export interface components {
              */
             lamp_type: string;
             /**
+             * Legacy
+             * @description A retired product, kept so older projects still load
+             * @default false
+             */
+            legacy: boolean;
+            /**
              * Name
              * @description Human-readable display name
              */
@@ -2486,8 +2492,11 @@ export interface components {
         LampSelectionOptions: {
             /** Lamp Types */
             lamp_types: components["schemas"]["LampTypeInfo"][];
-            /** Presets 222Nm */
-            presets_222nm: components["schemas"]["LampPresetInfo"][];
+            /**
+             * Presets
+             * @description Built-in presets of every lamp type, legacy ones last
+             */
+            presets: components["schemas"]["LampPresetInfo"][];
         };
         /**
          * LampTypeInfo

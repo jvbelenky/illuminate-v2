@@ -32,9 +32,9 @@ test.describe('Lamps on the plan', () => {
     await expect(part.getByLabel('Fixture', { exact: true })).toHaveCount(0);
     await expect(part.getByRole('group', { name: 'Placement' })).toHaveCount(0);
     const lampRows = part.locator('.editor-row');
-    await addPlaced(page, 'Beacon', 'Downlight');
+    await addPlaced(page, 'Aerolamp DevKit', 'Downlight');
     await expect(lampRows).toHaveCount(1);
-    await addPlaced(page, 'Beacon', 'Corner');
+    await addPlaced(page, 'Aerolamp DevKit', 'Corner');
     await expect(lampRows).toHaveCount(2);
     // Both came with the fixture; Move is what a drag does, so it is lit
     await expect(lampRows.nth(1).locator('.subtitle')).not.toHaveText('');
@@ -71,7 +71,7 @@ test.describe('Lamps on the plan', () => {
     await openStep(page, 'lamps');
     const part = page.locator('.lamps-part');
     await addPlaced(page, 'Aerolamp DevKit', 'Downlight');
-    await addPlaced(page, 'Beacon', 'Corner');
+    await addPlaced(page, 'Aerolamp DevKit', 'Corner');
 
     // Open Lamp 1 (Lamp 2, added last, was open)
     await part.locator('.editor-row .row-main').first().click();
@@ -222,16 +222,16 @@ test.describe('Lamps on the plan', () => {
     await expect(lampEditor(page).locator('button.details-btn')).toHaveAttribute('aria-disabled', 'true');
 
     await expect(fixture.locator('option[value^="preset:"]')).not.toHaveCount(0, { timeout: 15_000 });
-    await fixture.selectOption({ label: 'Beacon' });
+    await fixture.selectOption({ label: 'Aerolamp DevKit' });
     await waitForApiIdle(page);
-    await expect.poll(async () => (await getLampsFromStore(page))[0].preset_id).toBe('beacon');
-    await expect(open.locator('.subtitle')).toHaveText('Beacon');
+    await expect.poll(async () => (await getLampsFromStore(page))[0].preset_id).toBe('aerolamp');
+    await expect(open.locator('.subtitle')).toHaveText('Aerolamp DevKit');
     await expect(lampEditor(page).locator('button.placement').first()).toBeEnabled({ timeout: 15_000 });
 
     // Undo: first the fixture, then the lamp
     await page.locator('.app-status-bar').click();
     await page.keyboard.press('Control+z');
-    await expect.poll(async () => (await getLampsFromStore(page))[0]?.preset_id ?? null).not.toBe('beacon');
+    await expect.poll(async () => (await getLampsFromStore(page))[0]?.preset_id ?? null).not.toBe('aerolamp');
     await expect.poll(() => lampCount(page)).toBe(1);
     await page.keyboard.press('Control+z');
     await expect.poll(() => lampCount(page)).toBe(0);
