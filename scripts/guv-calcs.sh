@@ -61,9 +61,10 @@ pinned_sha() {
 
 # The release tag (vX.Y.Z) on origin that names this commit, if any
 release_tag_of() {
+  # Prints nothing for a commit between releases; that is not an error
   git ls-remote --tags "$REPO_URL" 'v*' \
     | awk -v sha="$1" '$1 == sha { t = $2; sub("^refs/tags/", "", t); sub(/\^\{\}$/, "", t); print t }' \
-    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
+    | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -1
 }
 
 cmd_release_tag() {
