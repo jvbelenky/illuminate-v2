@@ -84,6 +84,7 @@ OSLUV_REPORTS: Dict[str, str] = {
 LOCAL_REPORTS: Dict[str, str] = {
     "faruv_krypton_11": "reports/faruv_krypton_11.pdf",
     "faruv_krypton_36": "reports/faruv_krypton_36.pdf",
+    "nukit_torch_go": "reports/nukit_torch_go.pdf",
     # One Intertek report covers the whole Cirrus range
     "airia_aa_c_100": "reports/airia_cirrus_intertek.pdf",
     "airia_aa_c_200": "reports/airia_cirrus_intertek.pdf",
@@ -142,6 +143,7 @@ LAMP_DISPLAY_NAMES: Dict[str, str] = {
     "faruv_krypton_36": "Far UV Krypton-36",
     "lumenizer_zone": "Lumenizer Zone",
     "nukit_lantern": "NuKit Lantern",
+    "nukit_torch_go": "NuKit Torch Go",
     "nukit_torch_v1": "NuKit Torch v1 (Legacy)",
     "sterilray": "Sterilray Germbuster Sabre",
     "ushio_b1": "USHIO B1",

@@ -67,7 +67,8 @@ class TestPresetLamps:
 class TestHostedReports:
     def test_new_fixtures_link_their_hosted_report(self, client):
         for key, path in [("faruv_krypton_11", "reports/faruv_krypton_11.pdf"),
-                          ("airia_aa_c_2300", "reports/airia_cirrus_intertek.pdf")]:
+                          ("airia_aa_c_2300", "reports/airia_cirrus_intertek.pdf"),
+                          ("nukit_torch_go", "reports/nukit_torch_go.pdf")]:
             resp = client.get(f"{API}/lamps/info/{key}", params={"include_hires": False})
             assert resp.status_code == 200, resp.text
             assert resp.json()["report_url"] == path
