@@ -14,6 +14,7 @@ import io
 import asyncio
 import base64
 import threading
+import urllib.request
 from functools import lru_cache
 import numpy as np
 import matplotlib
@@ -61,6 +62,21 @@ logger = logging.getLogger(__name__)
 # ----------------------------
 REPORT_URLS: Dict[str, str] = {}
 
+# Each preset's report on reports.osluv.org, by assay id. Matched to the preset
+# by its IES data (each assay's IES is identical to the bundled one), not by
+# name. Startup checks each page is still up; one the site removes drops out.
+OSLUV_REPORT_BASE = "https://reports.osluv.org/assay"
+OSLUV_REPORTS: Dict[str, str] = {
+    "aerolamp": "27c4ca60-0da7-4669-8cc7-36746a06fb62",
+    "beacon": "b00e6efc-a325-414c-ac2d-85ece848746f",
+    "lumenizer_zone": "1e85a0e8-4704-4e11-afd2-8472ced14c89",
+    "nukit_torch_v1": "9b03c8ee-745b-467e-a152-e270217ae50b",  # "NuKit Torch R2 3v7" there
+    "sterilray": "f512edd9-08a0-4892-9396-bcf375f0d120",
+    "uvpro222_b1": "e19b7def-1ae1-47ed-b847-44fb3c231b3f",
+    "uvpro222_b2": "73960dbb-abb7-45ed-bd57-5c706636ca15",
+    "visium": "1095d225-bc5c-4051-8d4e-338ec263745d",
+}
+
 # Reports illuminate serves itself, for fixtures whose report isn't on
 # reports.osluv.org. Each file lives in ui/static/reports/; the value is its
 # path relative to the app's base path (the UI resolves it against the base,
@@ -76,13 +92,17 @@ LOCAL_REPORTS: Dict[str, str] = {
     "airia_aa_c_2300": "reports/airia_cirrus_intertek.pdf",
 }
 
+
+def osluv_report_url(lamp_key: str) -> str:
+    return f"{OSLUV_REPORT_BASE}/{OSLUV_REPORTS[lamp_key]}/"
+
+
 def _init_report_urls():
-    """Probe report URLs once at import time, store results."""
-    import urllib.request
-    for lamp_key in VALID_LAMPS:
-        if lamp_key in LOCAL_REPORTS:
+    """Check once, at startup, which reports.osluv.org reports are up."""
+    for lamp_key in OSLUV_REPORTS:
+        if lamp_key in LOCAL_REPORTS or lamp_key not in VALID_LAMPS:
             continue
-        url = f"https://reports.osluv.org/static/assay/{lamp_key}.html"
+        url = osluv_report_url(lamp_key)
         try:
             req = urllib.request.Request(url, method='HEAD')
             with urllib.request.urlopen(req, timeout=5) as response:
@@ -90,7 +110,7 @@ def _init_report_urls():
                     REPORT_URLS[lamp_key] = url
         except Exception:
             pass
-    logger.info(f"Report URL probe complete: {len(REPORT_URLS)}/{len(VALID_LAMPS)} reports available")
+    logger.info(f"Report URL probe complete: {len(REPORT_URLS)}/{len(OSLUV_REPORTS)} reports.osluv.org reports available")
 
 # Run report URL probe in background thread at module load
 threading.Thread(target=_init_report_urls, daemon=True).start()

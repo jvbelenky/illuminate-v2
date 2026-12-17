@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed
+- "View Full Report" works again for the Aerolamp DevKit, Beacon, Lumenizer Zone, NuKit Torch, Sterilray, UVPro222 B1/B2 and Visium: reports.osluv.org moved its reports to new addresses, so none of these links had been showing
 - A fixture's "View Full Report" link could stay missing until the server restarted, if the fixture's details were loaded before the server finished checking which reports exist
 
 ## [0.7.0] - 2026-12-01

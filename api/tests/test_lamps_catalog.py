@@ -1,9 +1,10 @@
 """Lamp catalog endpoint tests (no session needed)."""
 
+import re
 from pathlib import Path
 
 from api.v1 import lamp_routers
-from api.v1.lamp_routers import LOCAL_REPORTS, VALID_LAMPS
+from api.v1.lamp_routers import LOCAL_REPORTS, OSLUV_REPORTS, VALID_LAMPS, osluv_report_url
 from tests.conftest import API
 
 
@@ -142,3 +143,18 @@ class TestLocalReports:
         resp = client.get(f"{API}/lamps/info/ushio_b1")
         assert resp.status_code == 200
         assert resp.json()["report_url"] == "reports/x.pdf"
+
+
+class TestOsluvReports:
+    """Presets' reports on reports.osluv.org, by assay id."""
+
+    def test_every_mapped_preset_exists_and_ids_are_assay_ids(self):
+        for key, assay in OSLUV_REPORTS.items():
+            assert key in VALID_LAMPS, f"{key} is not a guv-calcs preset"
+            assert re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", assay), key
+
+    def test_report_url_is_the_assay_page(self):
+        assert osluv_report_url("aerolamp") == "https://reports.osluv.org/assay/27c4ca60-0da7-4669-8cc7-36746a06fb62/"
+
+    def test_a_preset_has_a_hosted_or_an_osluv_report_not_both(self):
+        assert not set(OSLUV_REPORTS) & set(LOCAL_REPORTS)
