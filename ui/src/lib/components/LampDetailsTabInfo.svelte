@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getLampInfo, getSessionLampInfo, getSessionLampPlots, getLampIesDownloadUrl, getLampSpectrumDownloadUrl } from '$lib/api/client';
 	import type { LampInfoResponse, SessionLampInfoResponse } from '$lib/api/client';
+	import { base } from '$app/paths';
 	import { theme } from '$lib/stores/theme';
 	import { project, lamps } from '$lib/stores/project';
 	import { lampHasInfoData } from '$lib/utils/wavelengthColor';
@@ -256,6 +257,12 @@
 
 	// Check if downloads are available (only for preset lamps)
 	const canDownload = !!presetId;
+	// Reports illuminate hosts itself come back base-relative (reports/x.pdf).
+	const reportHref = $derived.by(() => {
+		const url = lampInfo && 'report_url' in lampInfo ? lampInfo.report_url : null;
+		if (!url) return null;
+		return /^https?:\/\//.test(url) ? url : `${base}/${url}`;
+	});
 
 	function openImageLightbox(imageType: 'photometric' | 'spectrum' | 'spectrum_linear' | 'spectrum_log') {
 		expandedImageType = imageType;
@@ -455,7 +462,7 @@
 			</div>
 		</div>
 
-		{#if canDownload || ('report_url' in lampInfo && lampInfo.report_url)}
+		{#if canDownload || reportHref}
 			<div class="actions-section">
 				{#if canDownload}
 					<button type="button" class="secondary" onclick={downloadIes}>
@@ -477,8 +484,8 @@
 						</button>
 					{/if}
 				{/if}
-				{#if 'report_url' in lampInfo && lampInfo.report_url}
-					<a href={lampInfo.report_url} target="_blank" rel="noopener noreferrer" class="report-link">
+				{#if reportHref}
+					<a href={reportHref} target="_blank" rel="noopener noreferrer" class="report-link">
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 							<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
 							<polyline points="15 3 21 3 21 9"/>

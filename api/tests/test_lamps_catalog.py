@@ -1,5 +1,9 @@
 """Lamp catalog endpoint tests (no session needed)."""
 
+from pathlib import Path
+
+from api.v1 import lamp_routers
+from api.v1.lamp_routers import LOCAL_REPORTS, VALID_LAMPS
 from tests.conftest import API
 
 
@@ -120,3 +124,21 @@ class TestDownloadSpectrum:
     def test_invalid_returns_404(self, client):
         resp = client.get(f"{API}/lamps/download/spectrum/nonexistent_lamp")
         assert resp.status_code == 404
+
+
+class TestLocalReports:
+    """Reports illuminate hosts itself (ui/static/reports/)."""
+
+    def test_every_local_report_file_exists_and_names_a_preset(self):
+        static = Path(__file__).resolve().parents[2] / "ui" / "static"
+        for key, rel in LOCAL_REPORTS.items():
+            assert key in VALID_LAMPS, f"{key} is not a guv-calcs preset"
+            assert not rel.startswith(("/", "http")), f"{rel} must be base-relative"
+            assert (static / rel).is_file(), f"missing {static / rel}"
+
+    def test_local_report_wins_over_probe(self, client, monkeypatch):
+        monkeypatch.setitem(lamp_routers.LOCAL_REPORTS, "ushio_b1", "reports/x.pdf")
+        monkeypatch.setitem(lamp_routers.REPORT_URLS, "ushio_b1", "https://example.org/r.html")
+        resp = client.get(f"{API}/lamps/info/ushio_b1")
+        assert resp.status_code == 200
+        assert resp.json()["report_url"] == "reports/x.pdf"

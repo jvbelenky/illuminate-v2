@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- A fixture's "View Full Report" link could stay missing until the server restarted, if the fixture's details were loaded before the server finished checking which reports exist
+
 ## [0.7.0] - 2026-12-01
 
 ### Fixed

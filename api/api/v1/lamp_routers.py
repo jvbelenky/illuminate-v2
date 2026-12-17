@@ -61,10 +61,18 @@ logger = logging.getLogger(__name__)
 # ----------------------------
 REPORT_URLS: Dict[str, str] = {}
 
+# Reports illuminate serves itself, for fixtures whose report isn't on
+# reports.osluv.org. Each file lives in ui/static/reports/; the value is its
+# path relative to the app's base path (the UI resolves it against the base,
+# so /test deploys link correctly). These take precedence over the probe.
+LOCAL_REPORTS: Dict[str, str] = {}
+
 def _init_report_urls():
     """Probe report URLs once at import time, store results."""
     import urllib.request
     for lamp_key in VALID_LAMPS:
+        if lamp_key in LOCAL_REPORTS:
+            continue
         url = f"https://reports.osluv.org/static/assay/{lamp_key}.html"
         try:
             req = urllib.request.Request(url, method='HEAD')
@@ -553,8 +561,6 @@ def _generate_preset_lamp_info(preset_id: str, theme: str, include_hires: bool) 
             spectrum_linear_hires = _generate_spectrum_plot(lamp, 'linear', theme, 300)
             spectrum_log_hires = _generate_spectrum_plot(lamp, 'log', theme, 300)
 
-    report_url = REPORT_URLS.get(preset_id)
-
     return {
         "preset_id": preset_id,
         "name": display_name,
@@ -572,7 +578,6 @@ def _generate_preset_lamp_info(preset_id: str, theme: str, include_hires: bool) 
         "spectrum_linear_plot_base64": spectrum_linear,
         "spectrum_log_plot_base64": spectrum_log,
         "has_spectrum": has_spectrum,
-        "report_url": report_url,
         "photometric_plot_hires_base64": photometric_hires,
         "spectrum_plot_hires_base64": spectrum_log_hires,
         "spectrum_linear_plot_hires_base64": spectrum_linear_hires,
@@ -623,6 +628,9 @@ def get_lamp_info(
         data = _generate_preset_lamp_info(preset_id_lower, theme, include_hires)
         # Set spectrum_plot_base64 based on requested scale for backward compat
         result = dict(data)
+        # Looked up per request, not cached: the reports.osluv.org probe runs
+        # in the background and may finish after the cache is warmed.
+        result['report_url'] = LOCAL_REPORTS.get(preset_id_lower) or REPORT_URLS.get(preset_id_lower)
         if spectrum_scale == 'linear' and result.get('spectrum_linear_plot_base64'):
             result['spectrum_plot_base64'] = result['spectrum_linear_plot_base64']
             result['spectrum_plot_hires_base64'] = result.get('spectrum_linear_plot_hires_base64')
