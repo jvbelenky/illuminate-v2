@@ -202,7 +202,7 @@ export async function createCustomLamp(page: Page, opts: CustomLampOptions): Pro
 /** Click a placement pictogram in the open lamp editor. */
 export async function clickPlacementPreset(
   page: Page,
-  preset: 'Downlight' | 'Corner' | 'Edge' | 'Upper-room' | 'Floor'
+  preset: 'Downlight' | 'Corner' | 'Edge' | 'Upper-room'
 ): Promise<void> {
   await lampEditor(page).locator('button.placement').filter({ hasText: preset }).click();
   await waitForApiIdle(page);

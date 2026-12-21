@@ -168,12 +168,11 @@
 	// Get other lamps (excluding current lamp)
 	const otherLamps = $derived($lamps.filter(l => l.id !== lamp.id));
 
-	const PLACEMENT_TITLES: Record<PlacementMode, string> = {
+	const PLACEMENT_TITLES: Partial<Record<PlacementMode, string>> = {
 		downlight: 'Place lamp facing down, centered away from walls and other lamps',
 		corner: 'Place lamp in corner, aiming at opposite corner. Click again to cycle corners.',
 		edge: 'Place lamp along ceiling edge, aiming at opposite floor edge. Click again to cycle edges.',
 		horizontal: 'Place lamp on wall, aiming level across the room for upper-room use. Click again to cycle walls.',
-		floor: 'Stand lamp on the floor, aiming up, centered away from walls and other lamps',
 	};
 
 	async function applyPlacement(mode: PlacementMode) {

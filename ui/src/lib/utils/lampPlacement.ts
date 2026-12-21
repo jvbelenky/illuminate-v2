@@ -43,13 +43,15 @@ function getWallOffset(room: RoomConfig, units: LengthUnit): number {
  */
 export type PlacementMode = 'downlight' | 'corner' | 'edge' | 'horizontal' | 'floor';
 
-/** The placements in display order, with their UI labels ('horizontal' reads as Upper-room). */
+/**
+ * The placements offered as buttons, in display order, with their UI labels ('horizontal' reads
+ * as Upper-room). 'floor' is not offered: it is only a preset's own default (the portable NuKit Torches).
+ */
 export const PLACEMENT_MODES: { mode: PlacementMode; label: string }[] = [
   { mode: 'downlight', label: 'Downlight' },
   { mode: 'corner', label: 'Corner' },
   { mode: 'edge', label: 'Edge' },
   { mode: 'horizontal', label: 'Upper-room' },
-  { mode: 'floor', label: 'Floor' },
 ];
 
 /**

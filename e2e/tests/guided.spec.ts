@@ -211,7 +211,7 @@ test.describe('Guided workspace', () => {
     await fixture.selectOption(value!);
 
     await expect(card).toHaveAttribute('data-next-step', 'never-calculated', { timeout: 15_000 });
-    await expect(placements).toHaveCount(5);
+    await expect(placements).toHaveCount(4);
     await expect(placements.first()).toBeEnabled({ timeout: 15_000 });
     await expect(details).toHaveAttribute('aria-disabled', 'false');
     await page.locator('button.calculate-btn').click();

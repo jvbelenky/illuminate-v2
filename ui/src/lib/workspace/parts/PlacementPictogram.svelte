@@ -23,9 +23,6 @@
 		<path d="M13 3.5L13 18" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.5 1.2" opacity=".85" />
 		<path d="M13 4l-5 9h10z" fill="currentColor" opacity=".32" />
 		<circle cx="13" cy="4" r="2" fill="currentColor" />
-	{:else if mode === 'floor'}
-		<path d="M13 4.5v2.5M13 15v2.5M6.5 11H9M17 11h2.5M8.4 6.4l1.8 1.8M15.8 13.8l1.8 1.8M17.6 6.4l-1.8 1.8M10.2 13.8l-1.8 1.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7" />
-		<circle cx="13" cy="11" r="2.2" fill="currentColor" />
 	{:else}
 		<path d="M4 11h17M18.5 8.5l3 2.5-3 2.5" stroke="currentColor" stroke-width="1.3" fill="none" />
 		<circle cx="4" cy="11" r="2" fill="currentColor" />

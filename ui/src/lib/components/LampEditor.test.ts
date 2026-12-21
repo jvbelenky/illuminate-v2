@@ -287,7 +287,7 @@ describe('LampEditor', () => {
     expect(container.querySelectorAll('button.placement')).toHaveLength(0);
     await rerender({ lamp: { ...mockLamp } });
     const placements = Array.from(container.querySelectorAll('button.placement')) as HTMLButtonElement[];
-    expect(placements).toHaveLength(5);
+    expect(placements).toHaveLength(4);
     for (const b of placements) expect(b.disabled).toBe(false);
     const details = screen.getByText('Details...').closest('button')!;
     expect(details.getAttribute('aria-disabled')).toBe('false');
@@ -551,7 +551,7 @@ describe('LampEditor', () => {
       const { container } = renderEditor();
       await screen.findByText('Dimmer');
       const labels = Array.from(container.querySelectorAll('button.placement')).map((b) => b.textContent?.trim());
-      expect(labels).toEqual(['Downlight', 'Corner', 'Edge', 'Upper-room', 'Floor']);
+      expect(labels).toEqual(['Downlight', 'Corner', 'Edge', 'Upper-room']);
       expect(screen.queryByText(/^Place$/)).toBeNull();
     });
 
@@ -658,7 +658,7 @@ describe('LampEditor', () => {
       const { container } = renderEditor();
       await screen.findByText('Dimmer');
       const labels = Array.from(container.querySelectorAll('button.placement > span')) as HTMLElement[];
-      expect(labels).toHaveLength(5);
+      expect(labels).toHaveLength(4);
       for (const el of labels) {
         for (const node of [el, el.parentElement as HTMLElement]) {
           const cs = getComputedStyle(node);
