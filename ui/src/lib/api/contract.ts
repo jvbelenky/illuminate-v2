@@ -170,5 +170,6 @@ export type SetUnitsZoneCoords = components['schemas']['SetUnitsZoneCoords'];
 /** A built-in lamp preset (`GET /lamps/options`): its own type and wavelength, and whether it is a retired (legacy) product. */
 export type LampPresetInfo = components['schemas']['LampPresetInfo'];
 export type LampTypeInfo = components['schemas']['LampTypeInfo'];
-/** Lamp types and every built-in preset, legacy ones last (`GET /lamps/options`). */
-export type LampSelectionOptions = components['schemas']['LampSelectionOptions'];
+/** Lamp types and every built-in preset, legacy ones last (`GET /lamps/options`). Leaves out
+ * `presets_222nm`, which the API sends only for pages loaded before 0.7.0. */
+export type LampSelectionOptions = Omit<components['schemas']['LampSelectionOptions'], 'presets_222nm'>;

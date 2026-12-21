@@ -186,6 +186,10 @@ class LampSelectionOptions(BaseModel):
     """Available options for lamp selection"""
     lamp_types: List[LampTypeInfo]
     presets: List[LampPresetInfo] = Field(description="Built-in presets of every lamp type, legacy ones last")
+    presets_222nm: List[LampPresetInfo] = Field(
+        description="Deprecated: the 222 nm entries of `presets`, kept so pages loaded before 0.7.0 still list their fixtures",
+        deprecated=True,
+    )
 
 
 # ----------------------------
@@ -280,9 +284,11 @@ def get_lamp_presets():
 )
 def get_lamp_options():
     """Get all lamp selection options for UI population."""
+    presets = get_lamp_presets()
     return LampSelectionOptions(
         lamp_types=get_lamp_types(),
-        presets=get_lamp_presets(),
+        presets=presets,
+        presets_222nm=[p for p in presets if p.wavelength == 222],
     )
 
 

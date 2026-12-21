@@ -2497,6 +2497,12 @@ export interface components {
              * @description Built-in presets of every lamp type, legacy ones last
              */
             presets: components["schemas"]["LampPresetInfo"][];
+            /**
+             * Presets 222Nm
+             * @deprecated
+             * @description Deprecated: the 222 nm entries of `presets`, kept so pages loaded before 0.7.0 still list their fixtures
+             */
+            presets_222nm: components["schemas"]["LampPresetInfo"][];
         };
         /**
          * LampTypeInfo

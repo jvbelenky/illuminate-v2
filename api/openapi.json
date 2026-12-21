@@ -1958,11 +1958,21 @@
             },
             "title": "Presets",
             "type": "array"
+          },
+          "presets_222nm": {
+            "deprecated": true,
+            "description": "Deprecated: the 222 nm entries of `presets`, kept so pages loaded before 0.7.0 still list their fixtures",
+            "items": {
+              "$ref": "#/components/schemas/LampPresetInfo"
+            },
+            "title": "Presets 222Nm",
+            "type": "array"
           }
         },
         "required": [
           "lamp_types",
-          "presets"
+          "presets",
+          "presets_222nm"
         ],
         "title": "LampSelectionOptions",
         "type": "object"

@@ -39,6 +39,13 @@ class TestCatalog:
         assert presets["faruv_krypton_36"]["wavelength"] == 222
         assert presets["faruv_krypton_36"]["has_spectrum"] is True
 
+    def test_old_field_still_lists_the_222nm_presets(self, client):
+        # Pages loaded before 0.7.0 read presets_222nm; they treat every entry as 222 nm.
+        body = client.get(f"{API}/lamps/options").json()
+        old = body["presets_222nm"]
+        assert old == [p for p in body["presets"] if p["wavelength"] == 222]
+        assert "aerolamp" in {p["id"] for p in old}
+
     def test_254nm_type_offers_presets(self, client):
         types = {t["id"]: t for t in client.get(f"{API}/lamps/options").json()["lamp_types"]}
         assert types["lp_254"]["has_presets"] is True
