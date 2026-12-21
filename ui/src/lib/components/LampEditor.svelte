@@ -475,7 +475,7 @@
 				<input type="checkbox" checked={lamp.stick_wall ?? false} onchange={(e) => setStickWall(e.currentTarget.checked)} />
 				<span>Stick to wall</span>
 			</label>
-			<button type="button" class="secondary rotate90" title="Rotate 90° about its axis" aria-label="Rotate" onclick={rotate90}><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M12.2 1.2v3.2H9" /></svg></button>
+			<button type="button" class="secondary rotate90" title="Rotate 90° about its axis" onclick={rotate90}><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M12.2 1.2v3.2H9" /></svg>Rotate</button>
 		</div>
 
 			<div class="fold-body">
@@ -729,22 +729,32 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px;
+		gap: 6px 5px;
 		margin-top: var(--spacing-md);
 		margin-bottom: var(--spacing-md);
 	}
+	/* Labels close to their boxes and centred on them, so Rotate fits on the row with its word */
 	.sticks .ep-check {
-		font-size: 0.82rem;
+		gap: 3px;
+		font-size: 0.78rem;
+		letter-spacing: -0.2px;
+		line-height: 1;
+		white-space: nowrap;
 	}
 	.sticks input {
+		align-self: center;
+		margin: 0;
 		accent-color: var(--color-primary);
 	}
 	.rotate90 {
 		display: inline-flex;
 		align-items: center;
+		gap: 3px;
 		margin-left: auto;
-		padding: 3px 6px;
-		font-size: 0.82rem;
+		padding: 2px 4px;
+		font-size: 0.78rem;
+		letter-spacing: -0.2px;
+		line-height: 1.2;
 		white-space: nowrap;
 	}
 
