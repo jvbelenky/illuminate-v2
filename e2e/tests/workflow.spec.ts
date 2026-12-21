@@ -68,7 +68,6 @@ test.describe.serial('Comprehensive workflow', () => {
     await clickPlacementPreset(page, 'Upper-room');
 
     // --- Geometry: position and aim point ---
-    await openLampFold(page, 'Geometry');
     const rows = editor.locator('.vector-row');
     const posInputs = rows.nth(0).locator('input');
     for (const [i, val] of [[0, '2'], [1, '3'], [2, '2.5']] as [number, string][]) {

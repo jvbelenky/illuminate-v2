@@ -49,6 +49,20 @@ export type StickMove = { id: string } & Position & Partial<LampStick>;
 
 const round9 = (v: number) => Math.round(v * 1e9) / 1e9;
 
+export type MountSurface = 'ceiling' | 'wall' | 'floor';
+
+/** The surface a placement puts the lamp on. */
+export function placementSurface(mode: PlacementMode): MountSurface {
+  return mode === 'floor' ? 'floor' : mode === 'horizontal' ? 'wall' : 'ceiling';
+}
+
+/** The surface a lamp's aim says it is on: aimed up stands on the floor, aimed level hangs on a wall. */
+export function lampSurface(lamp: Pick<LampInstance, 'z' | 'aimz'>): MountSurface {
+  if (lamp.aimz > lamp.z + EPS) return 'floor';
+  if (Math.abs(lamp.aimz - lamp.z) <= EPS) return 'wall';
+  return 'ceiling';
+}
+
 /** The surfaces a placement mounts the lamp on. */
 export function stickByPlacement(mode: PlacementMode): { stick_ceiling: boolean; stick_wall: boolean } {
   switch (mode) {
@@ -56,6 +70,7 @@ export function stickByPlacement(mode: PlacementMode): { stick_ceiling: boolean;
     case 'corner':
     case 'edge': return { stick_ceiling: true, stick_wall: true };
     case 'horizontal': return { stick_ceiling: false, stick_wall: true };
+    case 'floor': return { stick_ceiling: false, stick_wall: false };
   }
 }
 

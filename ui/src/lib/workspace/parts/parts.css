@@ -213,6 +213,18 @@
 		padding: 8px 0;
 	}
 }
+/* Five placements in a narrow sidebar: a smaller label and tighter edges keep Floor in the row */
+@container (max-width: 299px) {
+	.ep-grid.ep-addbtns.add-placements,
+	.ep-grid.ep-addbtns.placements {
+		gap: 3px;
+	}
+	.ep-grid.ep-addbtns.add-placements > button.secondary,
+	.ep-grid.ep-addbtns.placements > button.secondary {
+		padding: 6px 2px;
+		font-size: 12px;
+	}
+}
 @container (min-width: 340px) {
 	.ep-addbtns > button.secondary svg {
 		width: 32px;

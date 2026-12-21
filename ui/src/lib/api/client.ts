@@ -1,4 +1,5 @@
 import { DEFAULT_UNITS, type LengthUnit } from '$lib/utils/unitConversion';
+import type { PlacementMode } from '$lib/utils/lampPlacement';
 import type {
   LampSelectionOptions,
   SurfaceReflectances,
@@ -1365,7 +1366,7 @@ export interface PlaceLampResponse {
 
 export async function placeSessionLamp(
   lampId: string,
-  mode?: 'downlight' | 'corner' | 'edge' | 'horizontal',
+  mode?: PlacementMode,
   positionIndex?: number,
   ceiling?: PlacementCeiling
 ): Promise<PlaceLampResponse> {

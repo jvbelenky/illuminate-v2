@@ -672,7 +672,7 @@ class PlacementCeiling(BaseModel):
 
 class PlaceLampRequest(BaseModel):
     """Request to compute lamp placement"""
-    mode: Optional[Literal["downlight", "corner", "edge", "horizontal"]] = None
+    mode: Optional[Literal["downlight", "corner", "edge", "horizontal", "floor"]] = None
     position_index: Optional[int] = None
     ceiling: Optional[PlacementCeiling] = None
 
@@ -1207,7 +1207,7 @@ class NudgeIntoBoundsResponse(BaseModel):
 
 class MassPlaceRequest(BaseModel):
     """Request to compute placements for multiple lamps at once."""
-    lamps_by_mode: Dict[Literal["downlight", "corner", "edge", "horizontal"], List[str]]
+    lamps_by_mode: Dict[Literal["downlight", "corner", "edge", "horizontal", "floor"], List[str]]
     ceiling: Optional[PlacementCeiling] = None
 
 

@@ -7,10 +7,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A Floor placement for portable lamps: the lamp stands on the floor, aimed straight up. The NuKit Torch v1 and Torch Go go there by default
 - New fixtures: the Far UV Technologies Krypton-11 and Krypton-36 (222 nm), and the AiriA Cirrus AA-C-100, AA-C-200, AA-C-350, AA-C-1400 and AA-C-2300 (254 nm upper-room wall fixtures), and the NuKit Torch Go (222 nm). Each links its test report, hosted by Illuminate
 - 254 nm fixtures are offered alongside 222 nm ones: the fixture list groups presets by wavelength, choosing one makes the lamp low-pressure mercury, and Settings can make a 254 nm preset the default for new lamps
 
 ### Changed
+- Choosing a fixture made for another surface moves the lamp there: a NuKit Torch to the floor, an AiriA Cirrus to the wall, and back up to the ceiling for a ceiling fixture
+- The lamp's position, aim and angles show without opening a Geometry fold, and Rotate has a rotation icon
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed

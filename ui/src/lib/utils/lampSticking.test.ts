@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { LampInstance } from '$lib/types/project';
-import { applySticking, attachCeiling, attachWall, stickByPlacement, scaleLampSticking, unstickFor, parseLampSticking } from './lampSticking';
+import { applySticking, attachCeiling, attachWall, lampSurface, placementSurface, stickByPlacement, scaleLampSticking, unstickFor, parseLampSticking } from './lampSticking';
 
 function lamp(over: Partial<LampInstance> = {}): LampInstance {
   return {
@@ -248,5 +248,23 @@ describe('scaleLampSticking and parseLampSticking', () => {
     expect(parseLampSticking({ ceiling_offset: -0.5 })).toBeNull();
     expect(parseLampSticking({ wall_offset: -1 })).toBeNull();
     expect(parseLampSticking({ wall_t: -1 })).toEqual({ wall_t: -1 });
+  });
+});
+
+describe('mount surfaces', () => {
+  it('a floor placement sticks to nothing', () => {
+    expect(stickByPlacement('floor')).toEqual({ stick_ceiling: false, stick_wall: false });
+  });
+
+  it('each placement names its surface', () => {
+    expect(placementSurface('floor')).toBe('floor');
+    expect(placementSurface('horizontal')).toBe('wall');
+    for (const m of ['downlight', 'corner', 'edge'] as const) expect(placementSurface(m)).toBe('ceiling');
+  });
+
+  it("a lamp's aim tells its surface", () => {
+    expect(lampSurface({ z: 0.14, aimz: 2.7 })).toBe('floor');
+    expect(lampSurface({ z: 2.2, aimz: 2.2 })).toBe('wall');
+    expect(lampSurface({ z: 2.6, aimz: 0 })).toBe('ceiling');
   });
 });

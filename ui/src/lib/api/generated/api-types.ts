@@ -3025,7 +3025,7 @@ export interface components {
         PlaceLampRequest: {
             ceiling?: components["schemas"]["PlacementCeiling"] | null;
             /** Mode */
-            mode?: ("downlight" | "corner" | "edge" | "horizontal") | null;
+            mode?: ("downlight" | "corner" | "edge" | "horizontal" | "floor") | null;
             /** Position Index */
             position_index?: number | null;
         };

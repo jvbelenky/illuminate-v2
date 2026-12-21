@@ -79,3 +79,43 @@ class TestHostedReports:
             resp = client.get(f"{API}/lamps/info/{key}", params={"include_hires": False})
             assert resp.status_code == 200, resp.text
             assert resp.json()["report_url"] == path
+
+
+class TestFloorPlacement:
+    def _session(self, client, preset_id="nukit_torch_go"):
+        headers = _new_session(client)
+        resp = client.post(
+            f"{API}/session/init",
+            json={
+                "room": {"x": 4.0, "y": 6.0, "z": 2.7, "units": "meters"},
+                "lamps": [{"id": "L1", "preset_id": preset_id, "lamp_type": "krcl_222",
+                           "x": 2.0, "y": 3.0, "z": 2.6, "aimx": 2.0, "aimy": 3.0, "aimz": 0.0}],
+                "zones": [],
+            },
+            headers=headers,
+        )
+        assert resp.status_code == 200, resp.text
+        return headers
+
+    def test_torches_default_to_the_floor(self, client):
+        presets = {p["id"]: p for p in client.get(f"{API}/lamps/options").json()["presets"]}
+        assert presets["nukit_torch_go"]["default_placement_mode"] == "floor"
+        assert presets["nukit_torch_v1"]["default_placement_mode"] == "floor"
+
+    def test_default_placement_stands_the_torch_on_the_floor_aimed_up(self, client):
+        headers = self._session(client)
+        r = client.post(f"{API}/session/lamps/L1/place", json={}, headers=headers).json()
+        assert r["mode"] == "floor"
+        assert 0.1 < r["z"] < 0.17
+        assert (r["aimx"], r["aimy"], r["aimz"]) == (r["x"], r["y"], 2.7)
+
+    def test_any_lamp_can_be_placed_on_the_floor(self, client):
+        headers = self._session(client, "aerolamp")
+        r = client.post(f"{API}/session/lamps/L1/place", json={"mode": "floor"}, headers=headers).json()
+        assert r["z"] < 0.2 and r["aimz"] == 2.7
+
+    def test_mass_placement_accepts_floor(self, client):
+        headers = self._session(client)
+        r = client.post(f"{API}/session/lamps/place-all", json={"lamps_by_mode": {"floor": ["L1"]}}, headers=headers)
+        assert r.status_code == 200, r.text
+        assert r.json()["placements"]["L1"]["z"] < 0.2

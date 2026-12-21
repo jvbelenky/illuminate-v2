@@ -202,14 +202,14 @@ export async function createCustomLamp(page: Page, opts: CustomLampOptions): Pro
 /** Click a placement pictogram in the open lamp editor. */
 export async function clickPlacementPreset(
   page: Page,
-  preset: 'Downlight' | 'Corner' | 'Edge' | 'Upper-room'
+  preset: 'Downlight' | 'Corner' | 'Edge' | 'Upper-room' | 'Floor'
 ): Promise<void> {
   await lampEditor(page).locator('button.placement').filter({ hasText: preset }).click();
   await waitForApiIdle(page);
 }
 
-/** Open a fold-out (Geometry or Display) in the open lamp editor. */
-export async function openLampFold(page: Page, name: 'Geometry' | 'Display'): Promise<void> {
+/** Open the Display fold-out in the open lamp editor. */
+export async function openLampFold(page: Page, name: 'Display'): Promise<void> {
   const fold = lampEditor(page).getByRole('button', { name, exact: true });
   if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
   await expect(fold).toHaveAttribute('aria-expanded', 'true');

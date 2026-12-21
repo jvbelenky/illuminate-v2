@@ -101,6 +101,7 @@
 	});
 	const presetFixture = (p: LampPresetInfo): FixtureOption => ({
 		key: `preset:${p.id}`, label: p.name, group: `Presets (${p.wavelength} nm)`, lampType: presetLampType(p),
+		placement: (p.default_placement_mode as PlacementMode | null | undefined) ?? 'downlight',
 	});
 	// Grouped by wavelength (222 nm first); legacy presets already come last
 	const planFixtures = $derived<FixtureOption[]>([
@@ -861,7 +862,7 @@
 	 * the "typical room" start option.
 	 */
 	async function placePresetLampAndCalculate(preset: LampPresetInfo, lampName = preset.name) {
-		const placementMode = (preset.default_placement_mode as 'downlight' | 'corner' | 'edge' | 'horizontal') || 'downlight';
+		const placementMode = (preset.default_placement_mode as PlacementMode) || 'downlight';
 		const newLamp = defaultLamp($room, $lamps, placementMode, $userSettings.units);
 		newLamp.name = lampName;
 		newLamp.lamp_type = presetLampType(preset);

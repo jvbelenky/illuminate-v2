@@ -493,8 +493,11 @@ def place_session_lamp(lamp_id: str, body: PlaceLampRequest, session: Initialize
 
         ceiling_offset = LampPlacer.ceiling_offset(lamp)
         wall_clearance = LampPlacer.wall_clearance(lamp)
+        floor_lamp = mode == "floor"
+        # The height the lamp will stand at decides which structures are in its way
+        lamp_z = LampPlacer.floor_offset(lamp) if floor_lamp else room_z - ceiling_offset
         offsets_fit = (
-            ceiling_offset < room_z
+            0 < lamp_z < room_z
             and wall_clearance < room.x
             and wall_clearance < room.y
         )
@@ -532,9 +535,10 @@ def place_session_lamp(lamp_id: str, body: PlaceLampRequest, session: Initialize
             cx, cy = room.dim.polygon.centroid
             return PlaceLampResponse(
                 x=round(cx, 6), y=round(cy, 6),
-                z=round(room_z, 6), angle=0,
+                z=0 if floor_lamp else round(room_z, 6), angle=0,
                 aimx=round(cx, 6), aimy=round(cy, 6),
-                aimz=0, tilt=0, orientation=0, mode=mode,
+                aimz=round(room_z, 6) if floor_lamp else 0,
+                tilt=180 if floor_lamp else 0, orientation=0, mode=mode,
             )
 
         other_positions = []
@@ -544,7 +548,7 @@ def place_session_lamp(lamp_id: str, body: PlaceLampRequest, session: Initialize
 
         placer = LampPlacer.for_dims(
             room.dim, existing=other_positions,
-            **_placement_context(room, room_z - ceiling_offset, body.ceiling),
+            **_placement_context(room, lamp_z, body.ceiling),
         )
         result = placer.get_placement(lamp, mode=mode, angle=fixture_angle)
         return PlaceLampResponse(
@@ -597,10 +601,13 @@ def mass_place_lamps(body: MassPlaceRequest, session: InitializedSessionDep):
                 lamps_by_mode[mode].append(lamp)
 
         # The lowest of the lamps decides which structures stand in their way
-        drops = [LampPlacer.ceiling_offset(lamp) for lamps in lamps_by_mode.values() for lamp in lamps]
+        heights = [
+            LampPlacer.floor_offset(lamp) if mode == "floor" else room_z - LampPlacer.ceiling_offset(lamp)
+            for mode, lamps in lamps_by_mode.items() for lamp in lamps
+        ]
         placer = LampPlacer.for_dims(
             room.dim, existing=other_positions,
-            **_placement_context(room, room_z - max(drops, default=0), body.ceiling),
+            **_placement_context(room, min(heights, default=room_z), body.ceiling),
         )
 
         results = placer.get_layout(lamps_by_mode)

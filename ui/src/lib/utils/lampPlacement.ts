@@ -41,7 +41,7 @@ function getWallOffset(room: RoomConfig, units: LengthUnit): number {
 /**
  * Placement mode types
  */
-export type PlacementMode = 'downlight' | 'corner' | 'edge' | 'horizontal';
+export type PlacementMode = 'downlight' | 'corner' | 'edge' | 'horizontal' | 'floor';
 
 /** The placements in display order, with their UI labels ('horizontal' reads as Upper-room). */
 export const PLACEMENT_MODES: { mode: PlacementMode; label: string }[] = [
@@ -49,6 +49,7 @@ export const PLACEMENT_MODES: { mode: PlacementMode; label: string }[] = [
   { mode: 'corner', label: 'Corner' },
   { mode: 'edge', label: 'Edge' },
   { mode: 'horizontal', label: 'Upper-room' },
+  { mode: 'floor', label: 'Floor' },
 ];
 
 /**
@@ -220,6 +221,23 @@ export function getDownlightPlacement(
     aimz: 0,
     nextIndex: 0
   };
+}
+
+/** A portable lamp's height above the floor when its housing size isn't known (10 cm). */
+const FLOOR_HEIGHT_METERS = 0.1;
+
+/**
+ * Get floor placement - lamp standing on the floor, centered away from walls
+ * and other lamps, aimed straight up
+ */
+export function getFloorPlacement(
+  room: RoomConfig,
+  existingLamps: LampInstance[],
+  units: LengthUnit = DEFAULT_UNITS
+): LampPlacement {
+  const { x, y } = findOptimalLampPosition(room, existingLamps, units);
+  const z = Math.min(fromMeters(FLOOR_HEIGHT_METERS, units), room.z / 2);
+  return { x, y, z, aimx: x, aimy: y, aimz: room.z, nextIndex: 0 };
 }
 
 /**

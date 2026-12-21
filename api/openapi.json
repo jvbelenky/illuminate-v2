@@ -3012,7 +3012,8 @@
                 "downlight",
                 "corner",
                 "edge",
-                "horizontal"
+                "horizontal",
+                "floor"
               ]
             },
             "title": "Lamps By Mode",
@@ -3569,7 +3570,8 @@
                   "downlight",
                   "corner",
                   "edge",
-                  "horizontal"
+                  "horizontal",
+                  "floor"
                 ],
                 "type": "string"
               },

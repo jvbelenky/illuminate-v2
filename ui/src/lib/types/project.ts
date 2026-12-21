@@ -727,7 +727,7 @@ export function defaultRoom(overrides?: RoomOverrides): RoomConfig {
 }
 
 // Import lamp placement algorithms from utilities
-import { getDownlightPlacement, getCornerPlacement, getEdgePlacement, type PlacementMode } from '$lib/utils/lampPlacement';
+import { getDownlightPlacement, getCornerPlacement, getEdgePlacement, getFloorPlacement, type PlacementMode } from '$lib/utils/lampPlacement';
 
 function getPlacement(mode: PlacementMode, room: RoomConfig, existingLamps: LampInstance[], units: LengthUnit) {
   switch (mode) {
@@ -737,6 +737,7 @@ function getPlacement(mode: PlacementMode, room: RoomConfig, existingLamps: Lamp
       const edge = getEdgePlacement(room, existingLamps, -1, units);
       return { ...edge, aimz: edge.z }; // Aim horizontally
     }
+    case 'floor': return getFloorPlacement(room, existingLamps, units);
     default: return getDownlightPlacement(room, existingLamps, units);
   }
 }

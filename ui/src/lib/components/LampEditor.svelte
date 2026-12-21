@@ -13,7 +13,7 @@
 	import AdvancedLampSettingsModal from './AdvancedLampSettingsModal.svelte';
 	import ValidatedNumberInput from './ValidatedNumberInput.svelte';
 	import { restoreByTitle } from '$lib/stores/modalDock.svelte';
-	import { getDownlightPlacement, getCornerPlacement, getEdgePlacement, getNextCornerIndex, getNextEdgeIndex, PLACEMENT_MODES, type PlacementMode } from '$lib/utils/lampPlacement';
+	import { getDownlightPlacement, getCornerPlacement, getEdgePlacement, getFloorPlacement, getNextCornerIndex, getNextEdgeIndex, PLACEMENT_MODES, type PlacementMode } from '$lib/utils/lampPlacement';
 	import PlacementPictogram from '$lib/workspace/parts/PlacementPictogram.svelte';
 	import '$lib/workspace/parts/parts.css';
 	import { rovingTabindex } from '$lib/actions/rovingTabindex';
@@ -91,7 +91,6 @@
 	}
 
 	// Fold-outs, collapsed whenever the editor opens
-	let geometryOpen = $state(false);
 	let displayOpen = $state(false);
 
 	// Dimmer: scaling_factor shown as a percentage. The slider previews while
@@ -174,6 +173,7 @@
 		corner: 'Place lamp in corner, aiming at opposite corner. Click again to cycle corners.',
 		edge: 'Place lamp along ceiling edge, aiming at opposite floor edge. Click again to cycle edges.',
 		horizontal: 'Place lamp on wall, aiming level across the room for upper-room use. Click again to cycle walls.',
+		floor: 'Stand lamp on the floor, aiming up, centered away from walls and other lamps',
 	};
 
 	async function applyPlacement(mode: PlacementMode) {
@@ -237,6 +237,11 @@
 				edgeIndex = placement.nextIndex;
 				cornerIndex = -1;
 				break;
+			case 'floor':
+				placement = getFloorPlacement(room, otherLamps, $userSettings.units);
+				cornerIndex = -1;
+				edgeIndex = -1;
+				break;
 			case 'downlight':
 			default:
 				placement = getDownlightPlacement(room, otherLamps, $userSettings.units);
@@ -293,8 +298,9 @@
 			const defId = key.slice('custom:'.length);
 			await project.history.batch('Choose fixture', () => project.applyCustomLamp(lamp.id, defId));
 		} else if (key.startsWith('preset:')) {
-			const lampType = fixtures.find((f) => f.key === key)?.lampType ?? 'krcl_222';
-			update({ lamp_type: lampType, preset_id: key.slice('preset:'.length), custom_lamp_id: undefined });
+			const option = fixtures.find((f) => f.key === key);
+			await project.history.batch('Choose fixture', () =>
+				project.choosePreset(lamp.id, key.slice('preset:'.length), option?.lampType ?? 'krcl_222', option?.placement));
 		}
 	}
 
@@ -471,14 +477,9 @@
 				<input type="checkbox" checked={lamp.stick_wall ?? false} onchange={(e) => setStickWall(e.currentTarget.checked)} />
 				<span>Stick to wall</span>
 			</label>
-			<button type="button" class="secondary rotate90" title="Rotate 90° about its axis" onclick={rotate90}>Rotate</button>
+			<button type="button" class="secondary rotate90" title="Rotate 90° about its axis" onclick={rotate90}><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M12.2 1.2v3.2H9" /></svg>Rotate</button>
 		</div>
 
-		<button type="button" class="ep-disc" aria-expanded={geometryOpen} onclick={() => (geometryOpen = !geometryOpen)}>
-			<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 1.5 6.5 5 3 8.5" /></svg>
-			Geometry
-		</button>
-		{#if geometryOpen}
 			<div class="fold-body">
 				<div class="xyz">
 					<span class="field-label">Position ({unitAbbrev($userSettings.units)})</span>
@@ -558,7 +559,6 @@
 					<label class="dim"><span>Rotation °</span><ValidatedNumberInput value={round1(angle)} precision={1} step={1} oncommit={(v) => update({ angle: v })} /></label>
 				</div>
 			</div>
-		{/if}
 
 		<button type="button" class="ep-disc" aria-expanded={displayOpen} onclick={() => (displayOpen = !displayOpen)}>
 			<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 1.5 6.5 5 3 8.5" /></svg>
@@ -764,6 +764,9 @@
 		accent-color: var(--color-primary);
 	}
 	.rotate90 {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
 		margin-left: auto;
 		padding: 2px 10px;
 		font-size: 0.82rem;

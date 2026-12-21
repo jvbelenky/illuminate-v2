@@ -1,6 +1,6 @@
 import { writable, derived, get } from 'svelte/store';
 import { browser } from '$app/environment';
-import { defaultProject, defaultSurfaceSpacings, defaultSurfaceNumPoints, uniformReflectances, ROOM_DEFAULTS, type Project, type LampInstance, type CalcZone, type RoomConfig, type RoomOverrides, type StateHashes, type SceneObject, type SurfaceSpacings, type SurfaceNumPointsAll, type SurfaceReflectances, type FloorPlanPlacement, type ReportMeta, type HiddenItems, type LabelSet, type ZonePlotSettings } from '$lib/types/project';
+import { defaultProject, defaultSurfaceSpacings, defaultSurfaceNumPoints, uniformReflectances, ROOM_DEFAULTS, type Project, type LampInstance, type LampType, type CalcZone, type RoomConfig, type RoomOverrides, type StateHashes, type SceneObject, type SurfaceSpacings, type SurfaceNumPointsAll, type SurfaceReflectances, type FloorPlanPlacement, type ReportMeta, type HiddenItems, type LabelSet, type ZonePlotSettings } from '$lib/types/project';
 import type { RoomGeometry } from '$lib/api/contract';
 import type { NudgeIntoBoundsResponse } from '$lib/api/schemas';
 import { isPolygonRoom, roomExtents, roomVertices, normalizeCCW, surfaceIdsFor, FLOOR_CEILING_IDS, isOriginRectangle, scaleOutlineTo } from '$lib/utils/roomGeometry';
@@ -75,7 +75,7 @@ import {
 import { parseLabels, withLabel } from '$lib/utils/labelSet';
 import { deepEqual, diffEntities, roomPartialFor, sameLabels, sceneEquals, userZones, orderLike, partialChanges, LAMP_RUNTIME_KEYS, ROOM_VIEW_KEYS, type SceneSnapshot } from '$lib/utils/sceneDiff';
 import { followSurfaces } from '$lib/utils/surfaceFollow';
-import { applySticking, attachCeiling, attachWall, parseLampSticking, scaleLampSticking, stickByPlacement, unstickFor, withValidSticking } from '$lib/utils/lampSticking';
+import { applySticking, attachCeiling, attachWall, lampSurface, parseLampSticking, placementSurface, scaleLampSticking, stickByPlacement, unstickFor, withValidSticking } from '$lib/utils/lampSticking';
 import type { PlacementMode } from '$lib/utils/lampPlacement';
 
 // Re-export StateHashes type for convenience
@@ -3161,6 +3161,25 @@ function createProjectStore() {
 
         return newId;
       });
+    },
+
+    // Choose a built-in preset for a lamp. A preset made for another surface (a
+    // portable unit standing on the floor, an upper-room wall fixture) moves the
+    // lamp there with the preset's own placement; otherwise the lamp stays put.
+    async choosePreset(lampId: string, presetId: string, lampType: LampType, placement: PlacementMode = 'downlight'): Promise<void> {
+      const before = get({ subscribe }).lamps.find((l) => l.id === lampId);
+      this.updateLamp(lampId, { lamp_type: lampType, preset_id: presetId, custom_lamp_id: undefined });
+      if (!before || lampSurface(before) === placementSurface(placement)) return;
+      try {
+        // /place reads the backend lamp, whose housing decides the height: let the preset land first
+        await syncQueue.drained();
+        const r = await this.placeLamp(lampId, placement);
+        this.applyPlacement(lampId, placement, {
+          x: r.x, y: r.y, z: r.z, aimx: r.aimx, aimy: r.aimy, aimz: r.aimz, angle: r.angle ?? 0,
+        });
+      } catch (e) {
+        console.warn('[session] placement after choosing a preset failed', e);
+      }
     },
 
     // Apply a custom lamp definition's photometry/spectrum/product fields to a

@@ -63,8 +63,13 @@ const mockLamp: LampInstance = {
   has_ies_file: true,
 };
 
-/** Wait for the editor to load, then open one of its fold-outs. */
-async function openFold(name: 'Geometry' | 'Display') {
+/** Wait for the editor to load its geometry fields (always shown once it has a fixture). */
+async function waitForGeometry() {
+  await screen.findByText(/^Position \(/);
+}
+
+/** Wait for the editor to load, then open its Display fold-out. */
+async function openFold(name: 'Display') {
   const btn = await screen.findByRole('button', { name });
   if (btn.getAttribute('aria-expanded') !== 'true') await fireEvent.click(btn);
 }
@@ -133,7 +138,7 @@ describe('LampEditor', () => {
     await fireEvent.click(details);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(screen.queryByLabelText('Dimmer')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Geometry' })).toBeNull();
+    expect(screen.queryByText(/^Position \(/)).toBeNull();
   });
 
   it('choosing a 254 nm preset makes the lamp low-pressure mercury', async () => {
@@ -282,7 +287,7 @@ describe('LampEditor', () => {
     expect(container.querySelectorAll('button.placement')).toHaveLength(0);
     await rerender({ lamp: { ...mockLamp } });
     const placements = Array.from(container.querySelectorAll('button.placement')) as HTMLButtonElement[];
-    expect(placements).toHaveLength(4);
+    expect(placements).toHaveLength(5);
     for (const b of placements) expect(b.disabled).toBe(false);
     const details = screen.getByText('Details...').closest('button')!;
     expect(details.getAttribute('aria-disabled')).toBe('false');
@@ -318,7 +323,7 @@ describe('LampEditor', () => {
       props: { lamp: mockLamp, room: defaultRoom(), onClose: vi.fn(), onOpenLampManager: vi.fn() },
     });
 
-    await openFold('Geometry');
+    await waitForGeometry();
     expect(screen.getByText('Position (m)')).toBeTruthy();
   });
 
@@ -329,7 +334,7 @@ describe('LampEditor', () => {
       const { container } = render(LampEditor, {
         props: { lamp, room: defaultRoom(), onClose: vi.fn(), onOpenLampManager: vi.fn() },
       });
-      await openFold('Geometry');
+      await waitForGeometry();
       const x = container.querySelectorAll('.vector-row')[0].querySelector('input') as HTMLInputElement;
       await fireEvent.change(x, { target: { value: '3' } });
       await fireEvent.blur(x);
@@ -370,7 +375,7 @@ describe('LampEditor', () => {
       const { container, rerender } = render(LampEditor, {
         props: { lamp: mockLamp, room: defaultRoom(), onClose: vi.fn(), onOpenLampManager: vi.fn() },
       });
-      await openFold('Geometry');
+      await waitForGeometry();
       await rerender({ lamp: { ...mockLamp, x: 1.5, aimx: 1.5 }, room: defaultRoom(), onClose: vi.fn(), onOpenLampManager: vi.fn() });
       await tick();
       const x = container.querySelectorAll('.vector-row')[0].querySelector('input') as HTMLInputElement;
@@ -430,7 +435,7 @@ describe('LampEditor', () => {
 
     it('the pick buttons ask for a pick for this lamp, and press again to cancel', async () => {
       const { container } = renderEditor();
-      await openFold('Geometry');
+      await waitForGeometry();
       const pos = container.querySelector('button.pick-position') as HTMLButtonElement;
       const aim = container.querySelector('button.pick-aim') as HTMLButtonElement;
       await fireEvent.click(pos);
@@ -546,22 +551,18 @@ describe('LampEditor', () => {
       const { container } = renderEditor();
       await screen.findByText('Dimmer');
       const labels = Array.from(container.querySelectorAll('button.placement')).map((b) => b.textContent?.trim());
-      expect(labels).toEqual(['Downlight', 'Corner', 'Edge', 'Upper-room']);
+      expect(labels).toEqual(['Downlight', 'Corner', 'Edge', 'Upper-room', 'Floor']);
       expect(screen.queryByText(/^Place$/)).toBeNull();
     });
 
-    it('Geometry and Display are collapsed by default', async () => {
+    it('geometry shows without a fold; Display is collapsed by default', async () => {
       const { container } = renderEditor();
-      const geometry = await screen.findByRole('button', { name: 'Geometry' });
+      expect(await screen.findByText('Position (m)')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Geometry' })).toBeNull();
       const display = screen.getByRole('button', { name: 'Display' });
-      expect(geometry.getAttribute('aria-expanded')).toBe('false');
       expect(display.getAttribute('aria-expanded')).toBe('false');
-      expect(container.querySelector('.vector-row')).toBeNull();
-      expect(container.querySelector('button.pick-position')).toBeNull();
       expect(screen.queryByText('Show label')).toBeNull();
 
-      await fireEvent.click(geometry);
-      expect(screen.getByText('Position (m)')).toBeTruthy();
       expect(screen.getByText('Aim point (m)')).toBeTruthy();
       expect(container.querySelector('button.pick-position')).not.toBeNull();
       expect(container.querySelector('button.pick-aim')).not.toBeNull();
@@ -583,7 +584,7 @@ describe('LampEditor', () => {
       const updateSpy = vi.spyOn(project, 'updateLamp').mockImplementation(() => {});
       try {
         renderEditor();
-        await openFold('Geometry');
+        await waitForGeometry();
         const tilt = screen.getByLabelText(/^Tilt/) as HTMLInputElement;
         expect(tilt.value).toBe('0.0');
         await fireEvent.change(tilt, { target: { value: '90' } });
@@ -607,7 +608,7 @@ describe('LampEditor', () => {
       try {
         // Lamp at (2, 3, 2.5), aiming at (2, 8, 2.5): typing aim Y = 3 lands on the lamp
         const { container } = renderEditor({ ...mockLamp, aimx: 2, aimy: 8, aimz: 2.5 });
-        await openFold('Geometry');
+        await waitForGeometry();
         const aimRow = container.querySelectorAll('.vector-row')[1] as HTMLElement;
         const [ax, ay, az] = Array.from(aimRow.querySelectorAll('input')) as HTMLInputElement[];
         await fireEvent.change(ay, { target: { value: '3' } });
@@ -630,7 +631,7 @@ describe('LampEditor', () => {
       const updateSpy = vi.spyOn(project, 'updateLamp').mockImplementation(() => {});
       try {
         renderEditor();
-        await openFold('Geometry');
+        await waitForGeometry();
         await fireEvent.change(screen.getByLabelText(/^Tilt/), { target: { value: '30' } });
         const [, partial] = updateSpy.mock.calls[0] as [string, LampInstance];
         for (const v of [partial.aimx, partial.aimy, partial.aimz]) {
@@ -643,7 +644,7 @@ describe('LampEditor', () => {
 
     it('no aim-preset row', async () => {
       const { container } = renderEditor();
-      await openFold('Geometry');
+      await waitForGeometry();
       expect(container.querySelector('.aim-presets')).toBeNull();
       const texts = Array.from(container.querySelectorAll('button')).map((b) => b.textContent?.trim());
       expect(texts).not.toContain('Down');
@@ -657,7 +658,7 @@ describe('LampEditor', () => {
       const { container } = renderEditor();
       await screen.findByText('Dimmer');
       const labels = Array.from(container.querySelectorAll('button.placement > span')) as HTMLElement[];
-      expect(labels).toHaveLength(4);
+      expect(labels).toHaveLength(5);
       for (const el of labels) {
         for (const node of [el, el.parentElement as HTMLElement]) {
           const cs = getComputedStyle(node);
