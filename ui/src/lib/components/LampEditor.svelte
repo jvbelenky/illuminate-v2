@@ -475,7 +475,7 @@
 				<input type="checkbox" checked={lamp.stick_wall ?? false} onchange={(e) => setStickWall(e.currentTarget.checked)} />
 				<span>Stick to wall</span>
 			</label>
-			<button type="button" class="secondary rotate90" title="Rotate 90° about its axis" onclick={rotate90}><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M12.2 1.2v3.2H9" /></svg>Rotate</button>
+			<button type="button" class="secondary rotate90" title="Rotate 90° about its axis" aria-label="Rotate" onclick={rotate90}><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M12.2 1.2v3.2H9" /></svg></button>
 		</div>
 
 			<div class="fold-body">
@@ -729,7 +729,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 14px;
+		gap: 6px;
 		margin-top: var(--spacing-md);
 		margin-bottom: var(--spacing-md);
 	}
@@ -742,9 +742,8 @@
 	.rotate90 {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
 		margin-left: auto;
-		padding: 2px 10px;
+		padding: 3px 6px;
 		font-size: 0.82rem;
 		white-space: nowrap;
 	}

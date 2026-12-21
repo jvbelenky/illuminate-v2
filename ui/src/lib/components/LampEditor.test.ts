@@ -458,7 +458,7 @@ describe('LampEditor', () => {
         const { container, rerender } = render(LampEditor, { props });
         const btn = await screen.findByTitle('Rotate 90° about its axis');
         expect(btn.closest('.sticks')).toBe(container.querySelector('.sticks'));
-        expect(btn.textContent?.trim()).toBe('Rotate');
+        expect(btn.getAttribute('aria-label')).toBe('Rotate');
         let angle = 30;
         for (let i = 0; i < 4; i++) {
           await fireEvent.click(btn);
