@@ -103,7 +103,7 @@ test.describe.serial('Comprehensive workflow', () => {
     }).toEqual([true, true, true]);
 
     // Close the editor
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
   });
 
   test('preset lamp: toggles and advanced settings', async () => {
@@ -172,7 +172,7 @@ test.describe.serial('Comprehensive workflow', () => {
     await closeAdvancedSettings(page);
 
     // Collapse lamp editor for next test
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
   });
 
   test('custom lamp: file upload, wavelength, placement, advanced settings', async () => {
@@ -203,7 +203,7 @@ test.describe.serial('Comprehensive workflow', () => {
     await closeAdvancedSettings(page);
 
     // Collapse lamp editor
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
   });
 
   test('plane zone: calc modes, height and flip', async () => {
@@ -472,7 +472,7 @@ test.describe.serial('Comprehensive workflow', () => {
     await expect(standardZone).not.toHaveClass(/\boff\b/);
 
     // Collapse any open editors
-    const closeBtn = page.locator('.editor-row.open .close-x');
+    const closeBtn = page.locator('.editor-row.open button.row-main');
     if (await closeBtn.isVisible()) await closeBtn.click();
 
     // Calculate

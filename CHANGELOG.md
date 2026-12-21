@@ -12,11 +12,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 254 nm fixtures are offered alongside 222 nm ones: the fixture list groups presets by wavelength, choosing one makes the lamp low-pressure mercury, and Settings can make a 254 nm preset the default for new lamps
 
 ### Changed
+- The lamp editor has no close [x]; click the lamp's row to close it
 - Choosing a fixture made for another surface moves the lamp there: a NuKit Torch to the floor, an AiriA Cirrus to the wall, and back up to the ceiling for a ceiling fixture
 - The lamp's position, aim and angles show without opening a Geometry fold, and Rotate has a rotation icon
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed
+- Editing a lamp (Rotate, the dimmer, any change) no longer throws the 3D view back out to its starting view when you are zoomed in
 - Pathogen inactivation times treat every population as having a resistant tail: a study that reported none takes its species' measured tail, scaled to its own k1. Adding 254 nm to 222 nm now shortens coronavirus and influenza times; it never did, because a study without a reported tail counted as immune at that wavelength. Combined-wavelength eACH-UV now matches the survival curves, and the quick coronavirus/influenza summary includes the tail
 - After an update, Illuminate no longer keeps running an old copy of itself from the browser cache: the page is checked for a newer version on every load, and a page left open across an update still lists its fixtures
 - "View Full Report" works again for the Aerolamp DevKit, Beacon, Lumenizer Zone, NuKit Torch, Sterilray, UVPro222 B1/B2 and Visium: reports.osluv.org moved its reports to new addresses, so none of these links had been showing

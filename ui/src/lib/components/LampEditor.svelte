@@ -33,7 +33,7 @@
 		fixtures?: FixtureOption[];
 	}
 
-	let { lamp, room, onClose, onOpenLampManager, pick = true, fixtures = [] }: Props = $props();
+	let { lamp, room, onOpenLampManager, pick = true, fixtures = [] }: Props = $props();
 
 	// Position, aim, rotation and type are read from the lamp (the store) and
 	// written straight back through project.updateLamp. Nothing is mirrored
@@ -405,7 +405,6 @@
 </script>
 
 <div class="lamp-editor">
-	<button class="close-x" onclick={onClose} title="Close">&times;</button>
 		<div class="form-group fixture-row">
 			<div class="select-with-button">
 				<FixtureSelect {fixtures} value={fixtureValue} extra={fixtureExtra} onChoose={chooseFixture} onAddCustom={() => onOpenLampManager(lamp_type, lamp.id)} />
@@ -638,29 +637,7 @@
 		min-width: 0;
 	}
 
-	.close-x {
-		position: absolute;
-		top: 0;
-		right: 0;
-		background: none;
-		border: none;
-		font-size: 1.1rem;
-		line-height: 1;
-		color: var(--color-text-muted);
-		cursor: pointer;
-		padding: 0 4px;
-		border-radius: var(--radius-sm);
-	}
-
-	.close-x:hover {
-		color: var(--color-text);
-		background: var(--color-bg-tertiary);
-	}
-
-	/* Clear of the close button in the corner; Details... kept compact so the fixture name has the room */
-	.fixture-row {
-		padding-right: 20px;
-	}
+	/* Details... kept compact so the fixture name has the room */
 	.fixture-row .select-with-button button.secondary {
 		flex: none;
 		padding-inline: 8px;

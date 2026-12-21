@@ -268,7 +268,10 @@
 	const maxDim = $derived(Math.max(roomDims.x, roomDims.y, roomDims.z));
 	// The camera centres on and fits the outline's own min..max box (the rulers
 	// still measure from the origin, and may fall partly outside the view)
-	const frame = $derived(roomFrame(room));
+	// Keyed by value: the room store re-emits the same room on every project change (a
+	// lamp edit), and a new frame object would push the camera back to its default view
+	const frameKey = $derived(JSON.stringify(roomFrame(room)));
+	const frame = $derived(JSON.parse(frameKey) as ReturnType<typeof roomFrame>);
 	const cameraDistance = $derived(frame.distance);
 	const defaultCamPos = $derived(defaultCameraPosition(frame));
 	const defaultTarget = $derived([frame.center.x, frame.center.y, frame.center.z] as [number, number, number]);

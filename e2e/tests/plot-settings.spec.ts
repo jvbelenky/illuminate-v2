@@ -24,7 +24,7 @@ test.describe('Plot settings', () => {
   test('a plane plot switches views at one window size, and its settings save with the project', async ({ page }) => {
     await waitForSession(page);
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
     await calculate(page);
 
     let panel = await openEyePlot(page);
@@ -74,7 +74,7 @@ test.describe('Plot settings', () => {
   test('the title switches the window between zones, listed by name', async ({ page }) => {
     await waitForSession(page);
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
     await calculate(page);
 
     await openEyePlot(page);
@@ -98,7 +98,7 @@ test.describe('Plot settings', () => {
   test('dragging a contour line sets its level to the value under the pointer', async ({ page }) => {
     await waitForSession(page);
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
     await calculate(page);
 
     const panel = await openEyePlot(page);
@@ -134,7 +134,7 @@ test.describe('Plot settings', () => {
   test('Export All sends each plane drawn as its plot window shows it', async ({ page }) => {
     await waitForSession(page);
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
     await calculate(page);
 
     const panel = await openEyePlot(page);
@@ -165,7 +165,7 @@ test.describe('Plot settings', () => {
   test('a plane displayed as contours goes to the report as contours, plot window opened or not', async ({ page }) => {
     await waitForSession(page);
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // Contours from the zone editor's Display, not the plot window (a plane of
     // your own: a standard zone's editor holds only its grid points)

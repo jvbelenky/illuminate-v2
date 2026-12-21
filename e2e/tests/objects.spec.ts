@@ -122,7 +122,7 @@ test.describe('Objects (obstacles)', () => {
 
   test('an object shadows the floor: the mean result drops while it is enabled', async ({ page }) => {
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // Mean of every finite value across all calculated zones, from the dev store
     const meanResult = () => page.evaluate(() => {

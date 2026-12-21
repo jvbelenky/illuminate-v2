@@ -33,27 +33,27 @@ test.describe('Save and load project', () => {
     await addLampFromPreset(page);
 
     // Collapse editor before adding next lamp
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // --- Lamp 2: 222nm with second preset ---
     // The second available fixture (different from Lamp 1)
     await addLampFromPreset(page, 1);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // --- Lamp 3: 254nm ---
     await addLamp(page);
     await createCustomLamp(page, { ies: IES_FIXTURE, lampType: 'lp_254' });
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // --- Lamp 4: Other with wavelength ---
     await addLamp(page);
     await createCustomLamp(page, { ies: IES_FIXTURE, wavelength: 265, lampType: 'other' });
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // --- Lamp 5: Other with spectrum ---
     await addLamp(page);
     await createCustomLamp(page, { ies: IES_FIXTURE, spectrum: SPECTRUM_FIXTURE, lampType: 'other' });
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     await expect.poll(() => lampCount(page)).toBe(5);
 
@@ -132,7 +132,7 @@ test.describe('Save and load project', () => {
   test('hidden lamps and zones stay hidden through save and load', async ({ page }) => {
     await waitForSession(page);
     await addLampFromPreset(page);
-    await page.locator('.editor-row.open .close-x').click();
+    await page.locator('.editor-row.open button.row-main').click();
 
     // The summary lists every lamp and zone with its eye toggle
     await showSummary(page);
