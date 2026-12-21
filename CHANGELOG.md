@@ -17,6 +17,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed
+- Pathogen inactivation times treat every population as having a resistant tail: a study that reported none takes its species' measured tail, scaled to its own k1. Adding 254 nm to 222 nm now shortens coronavirus and influenza times; it never did, because a study without a reported tail counted as immune at that wavelength. Combined-wavelength eACH-UV now matches the survival curves, and the quick coronavirus/influenza summary includes the tail
 - After an update, Illuminate no longer keeps running an old copy of itself from the browser cache: the page is checked for a newer version on every load, and a page left open across an update still lists its fixtures
 - "View Full Report" works again for the Aerolamp DevKit, Beacon, Lumenizer Zone, NuKit Torch, Sterilray, UVPro222 B1/B2 and Visium: reports.osluv.org moved its reports to new addresses, so none of these links had been showing
 - A fixture's "View Full Report" link could stay missing until the server restarted, if the fixture's details were loaded before the server finished checking which reports exist

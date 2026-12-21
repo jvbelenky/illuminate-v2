@@ -15,7 +15,7 @@ describe('EfficacySwarmPlot', () => {
       condition: '',
       reference: '',
       link: '',
-      resistant_fraction: 0,
+      resistant_fraction: 0, k2_model: 0.5, f_model: 0,
       each_uv: 0,
       seconds_to_99: 0,
     },

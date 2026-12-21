@@ -7,7 +7,7 @@
  * Multi-wavelength mode (arrays):
  *   k1_irrad = sum(k1[i] * irrad[i] / 1000)
  *   k2_irrad = sum(k2[i] * irrad[i] / 1000)
- *   f_eff = mean(f[i])
+ *   f_eff = mean(f[i])   (f is a population property, shared by every wavelength)
  *   S(t) = (1-f_eff) * exp(-k1_irrad * t) + f_eff * exp(-k2_irrad * t)
  *
  * Where:
@@ -148,7 +148,8 @@ export function logReductionTime(
 /**
  * Calculate eACH-UV (equivalent air changes per hour from UV).
  * Single-wavelength: (k1*(1-f) + k2*f) * irrad * 3.6
- * Multi-wavelength: sum of per-wavelength eACH values (additive).
+ * Multi-wavelength: sum over wavelengths with the shared mean f, so eACH is
+ * the survival curve's initial slope (as in guv_calcs).
  */
 export function eachUV(
   irrad: Irrad,
@@ -160,9 +161,10 @@ export function eachUV(
     const k1Arr = k1 as number[];
     const k2Arr = k2 as number[];
     const fArr = f as number[];
+    const fEff = fArr.length ? fArr.reduce((s, v) => s + v, 0) / fArr.length : 0;
     let total = 0;
     for (let i = 0; i < irrad.length; i++) {
-      total += (k1Arr[i] * (1 - fArr[i]) + k2Arr[i] * fArr[i]) * irrad[i] * 3.6;
+      total += (k1Arr[i] * (1 - fEff) + k2Arr[i] * fEff) * irrad[i] * 3.6;
     }
     return total;
   }
@@ -235,8 +237,8 @@ export interface SpeciesKinetics {
 type EfficacyRow = {
   species: string;
   k1: number;
-  k2: number | null;
-  resistant_fraction: number;
+  k2_model: number;
+  f_model: number;
   medium: string;
   wavelength: number;
 };
@@ -277,8 +279,8 @@ export function averageKineticsBySpecies(
 
       const n = k1Values.length;
       const meanK1 = k1Values.reduce((s, v) => s + v, 0) / n;
-      const meanK2 = wvRows.reduce((s, r) => s + (r.k2 ?? 0), 0) / wvRows.length;
-      const meanF = wvRows.reduce((s, r) => s + r.resistant_fraction, 0) / wvRows.length;
+      const meanK2 = wvRows.reduce((s, r) => s + r.k2_model, 0) / wvRows.length;
+      const meanF = wvRows.reduce((s, r) => s + r.f_model, 0) / wvRows.length;
 
       let k1Sem = 0;
       if (n >= 2) {

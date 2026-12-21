@@ -8,7 +8,7 @@ import type { EfficacyRow } from '$lib/utils/efficacy-filters';
 // Two aerosol species at 222 nm with simple single-exponential kinetics
 function row(species: string, k1: number, wavelength = 222, medium = 'Aerosol'): EfficacyRow {
   return {
-    category: 'Viruses', species, strain: '', wavelength, k1, k2: null, resistant_fraction: 0,
+    category: 'Viruses', species, strain: '', wavelength, k1, k2: null, resistant_fraction: 0, k2_model: k1, f_model: 0,
     medium, condition: '', reference: '', link: '',
   } as unknown as EfficacyRow;
 }

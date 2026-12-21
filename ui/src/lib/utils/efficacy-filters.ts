@@ -11,6 +11,10 @@ export interface EfficacyRow {
   k1: number;
   k2: number | null;
   resistant_fraction: number;
+  /** k2 and resistant fraction as calculations use them (guv-calcs resolve_tails):
+   *  a record with no tail reported takes its species' measured tail. */
+  k2_model: number;
+  f_model: number;
   medium: string;
   condition: string;
   reference: string;
@@ -47,6 +51,8 @@ const COLUMN_ALIASES: Record<string, string> = {
   'k1 [cm2/mJ]': 'k1',
   'k2 [cm2/mJ]': 'k2',
   '% resistant': 'resistant_fraction',
+  'k2 (model) [cm2/mJ]': 'k2_model',
+  'resistant fraction (model)': 'f_model',
   'Medium': 'medium',
   'Condition': 'condition',
   'Reference': 'reference',
@@ -92,6 +98,12 @@ export function parseTableResponse(columns: string[], rows: unknown[][]): Effica
     return s;
   };
 
+  const num = (v: unknown): number | null => {
+    if (v === null || v === undefined || v === '' || v === ' ') return null;
+    const n = Number(v);
+    return isNaN(n) ? null : n;
+  };
+
   return rows.map(row => {
     // Parse % resistant: could be a string like "5%" or a number like 0.05 or 5
     const resistantRaw = getVal(row, 'resistant_fraction');
@@ -108,19 +120,22 @@ export function parseTableResponse(columns: string[], rows: unknown[][]): Effica
       if (isNaN(resistantFraction)) resistantFraction = 0;
     }
 
+    const k1 = Number(getVal(row, 'k1') ?? 0);
+    const k2 = num(getVal(row, 'k2'));
+    // Without model columns (older backend), a record with no tail gets none (never k2 = 0)
+    const k2Model = num(getVal(row, 'k2_model')) ?? k2 ?? k1;
+    const fModel = num(getVal(row, 'f_model')) ?? (k2 !== null ? resistantFraction : 0);
+
     return {
       category: cleanStr(getVal(row, 'category')),
       species: cleanStr(getVal(row, 'species')),
       strain: cleanStr(getVal(row, 'strain')),
       wavelength: Number(getVal(row, 'wavelength') ?? 0),
-      k1: Number(getVal(row, 'k1') ?? 0),
-      k2: (() => {
-        const v = getVal(row, 'k2');
-        if (v === null || v === undefined || v === '' || v === ' ') return null;
-        const n = Number(v);
-        return isNaN(n) ? null : n;
-      })(),
+      k1,
+      k2,
       resistant_fraction: resistantFraction,
+      k2_model: k2Model,
+      f_model: fModel,
       medium: cleanStr(getVal(row, 'medium')),
       condition: cleanStr(getVal(row, 'condition')),
       reference: cleanStr(getVal(row, 'reference')),

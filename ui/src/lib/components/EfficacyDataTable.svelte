@@ -95,7 +95,7 @@
 
 	function getTimeForRow(row: EfficacyRow, level: number): number {
 		if (level === 2) return row.seconds_to_99;
-		return logReductionTime(level, fluence, row.k1, row.k2 ?? 0, row.resistant_fraction);
+		return logReductionTime(level, fluence, row.k1, row.k2_model, row.f_model);
 	}
 
 	interface SortOption {

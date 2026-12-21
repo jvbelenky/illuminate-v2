@@ -446,7 +446,7 @@ woff = [
 [[package]]
 name = "guv-calcs"
 version = "0.11.0"
-source = { git = "https://github.com/jvbelenky/guv-calcs?rev=8bf6fbeeb3bcdd8d4663de95ae3b188e5c38fb2d#8bf6fbeeb3bcdd8d4663de95ae3b188e5c38fb2d" }
+source = { git = "https://github.com/jvbelenky/guv-calcs?rev=97e327a8520292f745a263172bda4eb153b8a5dc#97e327a8520292f745a263172bda4eb153b8a5dc" }
 dependencies = [
     { name = "kaleido" },
     { name = "matplotlib" },
@@ -566,7 +566,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.109.0,<1.0.0" },
-    { name = "guv-calcs", git = "https://github.com/jvbelenky/guv-calcs?rev=8bf6fbeeb3bcdd8d4663de95ae3b188e5c38fb2d" },
+    { name = "guv-calcs", git = "https://github.com/jvbelenky/guv-calcs?rev=97e327a8520292f745a263172bda4eb153b8a5dc" },
     { name = "jinja2", specifier = ">=3.1,<4" },
     { name = "pydantic", specifier = ">=2.0.0,<3.0.0" },
     { name = "python-multipart", specifier = ">=0.0.6,<1.0.0" },

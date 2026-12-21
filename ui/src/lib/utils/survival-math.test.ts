@@ -250,9 +250,9 @@ describe('secondsToS (multi-wavelength)', () => {
 
 describe('eachUV (multi-wavelength)', () => {
   it('matches guv_calcs: two wavelengths', () => {
-    // guv_calcs: eACH_UV([0.5, 1.0], [0.10, 0.08], [0.01, 0.008], [0.01, 0.02]) = 0.461196
+    // guv_calcs: eACH_UV([0.5, 1.0], [0.10, 0.08], [0.01, 0.008], [0.01, 0.02]) = 0.461682
     const e = eachUV([0.5, 1.0], [0.10, 0.08], [0.01, 0.008], [0.01, 0.02]);
-    expect(e).toBeCloseTo(0.461196, 6);
+    expect(e).toBeCloseTo(0.461682, 6);
   });
 
   it('matches guv_calcs: larger irradiances', () => {
@@ -261,11 +261,18 @@ describe('eachUV (multi-wavelength)', () => {
     expect(e).toBeCloseTo(4.06728, 5);
   });
 
-  it('is additive: sum of per-wavelength eACH values', () => {
-    const e1 = eachUV(0.5, 0.10, 0.01, 0.01);
+  it('is additive across wavelengths for a shared f', () => {
+    const e1 = eachUV(0.5, 0.10, 0.01, 0.02);
     const e2 = eachUV(1.0, 0.08, 0.008, 0.02);
-    const eMulti = eachUV([0.5, 1.0], [0.10, 0.08], [0.01, 0.008], [0.01, 0.02]);
+    const eMulti = eachUV([0.5, 1.0], [0.10, 0.08], [0.01, 0.008], [0.02, 0.02]);
     expect(eMulti).toBeCloseTo(e1 + e2, 10);
+  });
+
+  it('equals the survival curve initial slope, even when f differs', () => {
+    const irrad = [0.5, 1.0], k1 = [0.10, 0.08], k2 = [0.01, 0.008], f = [0.01, 0.02];
+    const h = 1e-3;
+    const slope = (-Math.log(survivalFraction(h, irrad, k1, k2, f)) / h) * 3600;
+    expect(eachUV(irrad, k1, k2, f)).toBeCloseTo(slope, 6);
   });
 });
 
@@ -311,15 +318,15 @@ describe('survivalCurvePoints (multi-wavelength)', () => {
 
 describe('averageKineticsBySpecies', () => {
   const rows = [
-    { species: 'Virus A', k1: 0.10, k2: 0.01, resistant_fraction: 0.02, medium: 'Aerosol', wavelength: 222 },
-    { species: 'Virus A', k1: 0.12, k2: 0.015, resistant_fraction: 0.03, medium: 'Aerosol', wavelength: 222 },
-    { species: 'Virus A', k1: 0.08, k2: 0.008, resistant_fraction: 0.01, medium: 'Aerosol', wavelength: 254 },
-    { species: 'Virus A', k1: 0.09, k2: 0.009, resistant_fraction: 0.02, medium: 'Aerosol', wavelength: 254 },
-    { species: 'Virus B', k1: 0.20, k2: 0.02, resistant_fraction: 0.05, medium: 'Aerosol', wavelength: 222 },
-    { species: 'Virus B', k1: 0.05, k2: null, resistant_fraction: 0.0, medium: 'Aerosol', wavelength: 254 },
-    { species: 'Virus C', k1: 0.15, k2: 0.01, resistant_fraction: 0.03, medium: 'Aerosol', wavelength: 222 },
+    { species: 'Virus A', k1: 0.10, k2: 0.01, resistant_fraction: 0.02, k2_model: 0.01, f_model: 0.02, medium: 'Aerosol', wavelength: 222 },
+    { species: 'Virus A', k1: 0.12, k2: 0.015, resistant_fraction: 0.03, k2_model: 0.015, f_model: 0.03, medium: 'Aerosol', wavelength: 222 },
+    { species: 'Virus A', k1: 0.08, k2: 0.008, resistant_fraction: 0.01, k2_model: 0.008, f_model: 0.01, medium: 'Aerosol', wavelength: 254 },
+    { species: 'Virus A', k1: 0.09, k2: 0.009, resistant_fraction: 0.02, k2_model: 0.009, f_model: 0.02, medium: 'Aerosol', wavelength: 254 },
+    { species: 'Virus B', k1: 0.20, k2: 0.02, resistant_fraction: 0.05, k2_model: 0.02, f_model: 0.05, medium: 'Aerosol', wavelength: 222 },
+    { species: 'Virus B', k1: 0.05, k2: null, resistant_fraction: 0.0, k2_model: 0.05, f_model: 0.0, medium: 'Aerosol', wavelength: 254 },
+    { species: 'Virus C', k1: 0.15, k2: 0.01, resistant_fraction: 0.03, k2_model: 0.01, f_model: 0.03, medium: 'Aerosol', wavelength: 222 },
     // Virus C has no 254nm data — should be skipped in multi-wavelength
-    { species: 'Virus A', k1: 0.50, k2: 0.05, resistant_fraction: 0.10, medium: 'Surface', wavelength: 222 },
+    { species: 'Virus A', k1: 0.50, k2: 0.05, resistant_fraction: 0.10, k2_model: 0.05, f_model: 0.10, medium: 'Surface', wavelength: 222 },
     // Surface rows should be filtered out
   ];
 
@@ -368,10 +375,10 @@ describe('averageKineticsBySpecies', () => {
     // Surface row k1=0.50 should NOT be included
   });
 
-  it('handles null k2 as 0', () => {
+  it('uses the model k2 for a record with no reported tail (never 0)', () => {
     const result = averageKineticsBySpecies(rows, ['Virus B'], { 254: 5.0 });
     expect(result).toHaveLength(1);
-    expect(result[0].k2List[0]).toBe(0); // null k2 treated as 0
+    expect(result[0].k2List[0]).toBe(0.05);
   });
 });
 

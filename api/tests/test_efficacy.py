@@ -27,6 +27,14 @@ class TestEfficacyTable:
         assert "rows" in data
         assert data["count"] > 0
 
+    def test_table_has_model_tail_columns(self, client):
+        """Every row with a k1 carries the model k2 and resistant fraction."""
+        data = client.post(f"{API}/efficacy/table", json={"fluence": 10.0}).json()
+        cols = data["columns"]
+        k1, k2m, fm = (cols.index(c) for c in ("k1 [cm2/mJ]", "k2 (model) [cm2/mJ]", "resistant fraction (model)"))
+        rows = [r for r in data["rows"] if r[k1] is not None]
+        assert rows and all(r[k2m] is not None and r[fm] is not None for r in rows)
+
 
 class TestEfficacyExplore:
     def test_explore_returns_categories_and_table(self, client):

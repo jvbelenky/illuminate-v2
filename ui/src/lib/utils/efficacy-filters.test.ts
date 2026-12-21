@@ -48,7 +48,7 @@ function makeRow(overrides: Partial<EfficacyRow> = {}): EfficacyRow {
     wavelength: 222,
     k1: 0.1,
     k2: null,
-    resistant_fraction: 0,
+    resistant_fraction: 0, k2_model: 0.1, f_model: 0,
     medium: 'Aerosol',
     condition: '',
     reference: '',
@@ -60,6 +60,21 @@ function makeRow(overrides: Partial<EfficacyRow> = {}): EfficacyRow {
 }
 
 describe('parseTableResponse', () => {
+  it('reads the model tail columns', () => {
+    const cols = ['Species', 'k1 [cm2/mJ]', 'k2 [cm2/mJ]', '% resistant', 'k2 (model) [cm2/mJ]', 'resistant fraction (model)'];
+    const [row] = parseTableResponse(cols, [['A', 6.0, null, null, 0.6, 0.005]]);
+    expect(row.k2).toBeNull();
+    expect(row.k2_model).toBe(0.6);
+    expect(row.f_model).toBe(0.005);
+  });
+
+  it('without model columns, a record with no tail gets none (never k2 = 0)', () => {
+    const cols = ['Species', 'k1 [cm2/mJ]', 'k2 [cm2/mJ]', '% resistant'];
+    const [mono, tailed] = parseTableResponse(cols, [['A', 6.0, null, null], ['B', 10.0, 1.0, '0.5%']]);
+    expect([mono.k2_model, mono.f_model]).toEqual([6.0, 0]);
+    expect([tailed.k2_model, tailed.f_model]).toEqual([1.0, 0.005]);
+  });
+
   it('parses valid response with legacy column names', () => {
     const result = parseTableResponse(sampleColumns, sampleRows);
 

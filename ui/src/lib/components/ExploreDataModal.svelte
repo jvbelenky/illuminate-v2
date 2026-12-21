@@ -272,8 +272,8 @@
 	function computeFluenceOnRows(rows: EfficacyRow[], fl: number | undefined) {
 		for (const row of rows) {
 			if (fl !== undefined) {
-				row.each_uv = eachUV(fl, row.k1, row.k2 ?? 0, row.resistant_fraction);
-				row.seconds_to_99 = secondsToS(0.01, fl, row.k1, row.k2 ?? 0, row.resistant_fraction);
+				row.each_uv = eachUV(fl, row.k1, row.k2_model, row.f_model);
+				row.seconds_to_99 = secondsToS(0.01, fl, row.k1, row.k2_model, row.f_model);
 			} else {
 				row.each_uv = 0;
 				row.seconds_to_99 = 0;
@@ -365,7 +365,7 @@
 	function handleExport() {
 		const exportData = sortedData.map(row => {
 			if (maxLogLevel !== 2 && activeFluence) {
-				const time = logReductionTime(maxLogLevel, activeFluence, row.k1, row.k2 ?? 0, row.resistant_fraction);
+				const time = logReductionTime(maxLogLevel, activeFluence, row.k1, row.k2_model, row.f_model);
 				return { ...row, seconds_to_99: time };
 			}
 			return row;

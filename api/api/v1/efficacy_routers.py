@@ -20,6 +20,7 @@ from typing import Optional, List
 import logging
 
 from guv_calcs.efficacy import InactivationData
+from guv_calcs.efficacy.constants import COL_F_MODEL, COL_K2_MODEL
 from guv_calcs.efficacy.math import log1, log2, log3, eACH_UV
 
 logger = logging.getLogger(__name__)
@@ -113,7 +114,7 @@ def _build_table_df(data):
 
     desired_cols = [
         "Category", "Species", "Strain", "wavelength [nm]",
-        "k1 [cm2/mJ]", "k2 [cm2/mJ]", "% resistant",
+        "k1 [cm2/mJ]", "k2 [cm2/mJ]", "% resistant", COL_K2_MODEL, COL_F_MODEL,
         "Medium", "Condition", "Reference", "Link",
         "eACH-UV", "Seconds to 99% inactivation",
     ]
@@ -209,7 +210,7 @@ def get_efficacy_summary(request: EfficacySummaryRequest):
             data = data.subset(wavelength=request.wavelength)
         data = data.subset(medium="Aerosol")
 
-        df = data.table()
+        df = data.full_df
 
         results = []
         target_species = ["Human coronavirus", "Influenza"]
@@ -225,8 +226,9 @@ def get_efficacy_summary(request: EfficacySummaryRequest):
 
                 # Get k values
                 k1 = row.get("k1 [cm2/mJ]", 0) or 0
-                k2 = row.get("k2 [cm2/mJ]", 0) or 0
-                f = row.get("f", 0) or 0  # Resistant fraction
+                # Model tail: a record with none reported takes its species' measured tail
+                k2 = row.get(COL_K2_MODEL, k1) or k1
+                f = row.get(COL_F_MODEL, 0) or 0
 
                 if k1 > 0:
                     try:

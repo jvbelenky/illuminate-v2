@@ -98,8 +98,8 @@
 			if (k1Values.length === 0) continue;
 			const n = k1Values.length;
 			const meanK1 = k1Values.reduce((s, v) => s + v, 0) / n;
-			const meanK2 = rows.map(r => r.k2 ?? 0).reduce((s, v) => s + v, 0) / rows.length;
-			const meanF = rows.map(r => r.resistant_fraction).reduce((s, v) => s + v, 0) / rows.length;
+			const meanK2 = rows.map(r => r.k2_model).reduce((s, v) => s + v, 0) / rows.length;
+			const meanF = rows.map(r => r.f_model).reduce((s, v) => s + v, 0) / rows.length;
 			const color = getSpeciesColor(species);
 			aggs.push({ species, meanK1, meanK2, meanF, n, k1Values, color });
 		}
