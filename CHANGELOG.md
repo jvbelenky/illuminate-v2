@@ -14,7 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - The lamp editor has no close [x]; click the lamp's row to close it
 - Choosing a fixture made for another surface moves the lamp there: a NuKit Torch to the floor, an AiriA Cirrus to the wall, and back up to the ceiling for a ceiling fixture
-- The lamp's position, aim and angles show without opening a Geometry fold, and Rotate (with a rotation icon) shares a row with the stick toggles, whose labels sit centred on their checkboxes
+- The lamp's position, aim and angles show without opening a Geometry fold, and Rotate (with a rotation icon) fills the rest of the stick toggles' row (its own full-width line in a narrow sidebar); the toggles' labels sit centred on their checkboxes
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed

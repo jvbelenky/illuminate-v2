@@ -729,15 +729,15 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 5px;
+		gap: 6px 12px;
 		margin-top: var(--spacing-md);
 		margin-bottom: var(--spacing-md);
 	}
-	/* Labels close to their boxes and centred on them, so Rotate fits on the row with its word */
+	/* Labels close to their boxes and centred on them; Rotate fills the rest of the row
+	   (its own line, full width, in a sidebar too narrow for all three) */
 	.sticks .ep-check {
 		gap: 3px;
-		font-size: 0.78rem;
-		letter-spacing: -0.2px;
+		font-size: 0.82rem;
 		line-height: 1;
 		white-space: nowrap;
 	}
@@ -749,11 +749,12 @@
 	.rotate90 {
 		display: inline-flex;
 		align-items: center;
-		gap: 3px;
-		margin-left: auto;
-		padding: 2px 4px;
-		font-size: 0.78rem;
-		letter-spacing: -0.2px;
+		gap: 4px;
+		flex: 1 1 auto;
+		justify-content: center;
+		min-width: max-content;
+		padding: 2px 8px;
+		font-size: 0.82rem;
 		line-height: 1.2;
 		white-space: nowrap;
 	}
