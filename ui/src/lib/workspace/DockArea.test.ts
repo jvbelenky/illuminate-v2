@@ -47,14 +47,14 @@ describe('DockArea', () => {
 	test('default widths follow the window: the editor column 22%, Results 24%', () => {
 		setWindowWidth(1600);
 		const { container } = render(Host, base({ layout: { ...DEFAULT_DOCK } }));
-		expect(colEl(container, 'left').style.width).toBe('352px');
+		expect(colEl(container, 'left').style.width).toBe('362px');
 		expect(colEl(container, 'right').style.width).toBe('384px');
 	});
 
 	test('a narrow window gives the narrowest defaults', () => {
 		setWindowWidth(1200);
 		const { container } = render(Host, base({ layout: { ...DEFAULT_DOCK } }));
-		expect(colEl(container, 'left').style.width).toBe('280px');
+		expect(colEl(container, 'left').style.width).toBe('290px');
 		expect(colEl(container, 'right').style.width).toBe('288px');
 	});
 
@@ -65,7 +65,7 @@ describe('DockArea', () => {
 		expect(ids('left')).toEqual(['editor']);
 		expect(ids('right')).toEqual(['mini', 'results']);
 		expect(screen.getByTestId('main-view')).toBeTruthy();
-		expect(colEl(container, 'left').style.width).toBe('422px');
+		expect(colEl(container, 'left').style.width).toBe('432px');
 	});
 
 	test('the Results column holds only Results: no Calculate in the dock', () => {
@@ -225,11 +225,11 @@ describe('DockArea', () => {
 		ptr('pointermove', window, 380, 200);
 		await tick();
 		// Live while dragging, stored on release
-		expect(colEl(container, 'left').style.width).toBe('502px');
+		expect(colEl(container, 'left').style.width).toBe('512px');
 		expect(onChange).not.toHaveBeenCalled();
 		ptr('pointerup', window, 380, 200);
 		expect(onChange).toHaveBeenCalledTimes(1);
-		expect(onChange.mock.calls[0][0].widths).toEqual({ left: 502 });
+		expect(onChange.mock.calls[0][0].widths).toEqual({ left: 512 });
 		// The right gutter grows its column as it moves left, within the limits
 		ptr('pointerdown', right, 900, 200);
 		ptr('pointermove', window, 100, 200);
@@ -253,7 +253,7 @@ describe('DockArea', () => {
 		const { container } = render(Host, base({ onChange }));
 		const left = container.querySelector('.dock-gutter[data-column=left]') as HTMLElement;
 		await fireEvent.keyDown(left, { key: 'ArrowRight' });
-		expect(onChange.mock.calls[0][0].widths).toEqual({ left: 438 });
+		expect(onChange.mock.calls[0][0].widths).toEqual({ left: 448 });
 	});
 
 	test('an empty column has no gutter', () => {

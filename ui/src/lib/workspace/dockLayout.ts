@@ -298,10 +298,10 @@ export const DEFAULT_AREA_WIDTH = 1920;
 
 /**
  * A panel's default column width (px) in a window `areaWidth` wide: the
- * editor 22% of it (280–550), Results 24% of it (260–420), the mini view 300.
+ * editor 22% of it plus 10 (290–560), Results 24% of it (260–420), the mini view 300.
  */
 export function panelWidth(id: DockPanelId, areaWidth = DEFAULT_AREA_WIDTH): number {
-  if (id === 'editor') return Math.round(clamp(0.22 * areaWidth, 280, 550));
+  if (id === 'editor') return Math.round(clamp(0.22 * areaWidth + 10, 290, 560));
   if (id === 'results') return Math.round(clamp(0.24 * areaWidth, 260, 420));
   return 300;
 }

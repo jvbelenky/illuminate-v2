@@ -727,14 +727,12 @@
 
 	.sticks {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 12px;
+		gap: 10px;
 		margin-top: var(--spacing-md);
 		margin-bottom: var(--spacing-md);
 	}
-	/* Labels close to their boxes and centred on them; Rotate fills the rest of the row
-	   (its own line, full width, in a sidebar too narrow for all three) */
+	/* Labels close to their boxes and centred on them; Rotate fills the rest of the row */
 	.sticks .ep-check {
 		gap: 3px;
 		font-size: 0.82rem;
@@ -750,13 +748,20 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		flex: 1 1 auto;
+		flex: 1 1 0;
 		justify-content: center;
-		min-width: max-content;
+		min-width: 0;
 		padding: 2px 8px;
 		font-size: 0.82rem;
 		line-height: 1.2;
 		white-space: nowrap;
+		/* Squeezed below room for icon and word, the icon goes */
+		container-type: inline-size;
+	}
+	@container (max-width: 71px) {
+		.rotate90 svg {
+			display: none;
+		}
 	}
 
 	.display-section {
