@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { project, stateHashes } from '$lib/stores/project';
+import { project, stateHashes, fetchStateHashesDebounced } from '$lib/stores/project';
 import { calculationProgress } from '$lib/stores/calculationProgress';
 import { calculationStatus } from '$lib/stores/calculationStatus';
 import {
@@ -58,6 +58,9 @@ async function runCalculation(thisGeneration: number, trackProgress: boolean): P
       calculationProgress.startCalculation(estimatedSeconds);
     }
 
+    // A mutation that lands while the calculation runs updates the current
+    // hashes; the calculation's own (older) hashes must not overwrite them
+    const currentAtStart = get(stateHashes).current;
     const result = await calculateSession();
 
     if (result.success && result.zones) {
@@ -83,11 +86,14 @@ async function runCalculation(thisGeneration: number, trackProgress: boolean): P
 
       // Save state hashes from the calculate response as "last calculated"
       if (result.state_hashes) {
+        const movedOn = get(stateHashes).current !== currentAtStart;
         stateHashes.update(sh => ({
           ...sh,
           lastCalculated: result.state_hashes!,
-          current: result.state_hashes!,
+          current: movedOn ? sh.current : result.state_hashes!,
         }));
+        // Responses can arrive out of order: ask the backend what is current now
+        if (movedOn) fetchStateHashesDebounced();
       }
 
       // Backend returns UTC datetime without Z suffix (e.g. "2026-02-09 18:33:00"),

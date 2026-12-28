@@ -13,12 +13,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - The lamp editor has no close [x]; click the lamp's row to close it
-- Choosing a fixture made for another surface moves the lamp there: a NuKit Torch to the floor, an AiriA Cirrus to the wall, and back up to the ceiling for a ceiling fixture
+- A new lamp's first fixture places it on that fixture's surface (a NuKit Torch on the floor, an AiriA Cirrus on the wall); changing an existing lamp's fixture never moves it
 - The lamp's position, aim and angles show without opening a Geometry fold, and Rotate (with a rotation icon) fills the rest of the stick toggles' row, dropping the icon when squeezed; the toggles' labels sit centred on their checkboxes
 - The editor sidebar opens 10 px wider by default
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed
+- Auto-recalculate no longer misses a change made while a calculation is running (a lamp edit answered before the calculation could leave the results marked up to date)
 - Editing a lamp (Rotate, the dimmer, any change) no longer throws the 3D view back out to its starting view when you are zoomed in
 - Pathogen inactivation times treat every population as having a resistant tail: a study that reported none takes its species' measured tail, scaled to its own k1. Adding 254 nm to 222 nm now shortens coronavirus and influenza times; it never did, because a study without a reported tail counted as immune at that wavelength. Combined-wavelength eACH-UV now matches the survival curves, and the quick coronavirus/influenza summary includes the tail
 - After an update, Illuminate no longer keeps running an old copy of itself from the browser cache: the page is checked for a newer version on every load, and a page left open across an update still lists its fixtures

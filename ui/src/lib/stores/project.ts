@@ -3169,7 +3169,8 @@ function createProjectStore() {
     async choosePreset(lampId: string, presetId: string, lampType: LampType, placement: PlacementMode = 'downlight'): Promise<void> {
       const before = get({ subscribe }).lamps.find((l) => l.id === lampId);
       this.updateLamp(lampId, { lamp_type: lampType, preset_id: presetId, custom_lamp_id: undefined });
-      if (!before || lampSurface(before) === placementSurface(placement)) return;
+      // Only a lamp's first fixture places it; changing fixtures never moves it
+      if (!before || !isFreshLamp(before) || lampSurface(before) === placementSurface(placement)) return;
       try {
         // /place reads the backend lamp, whose housing decides the height: let the preset land first
         await syncQueue.drained();
@@ -3222,15 +3223,14 @@ function createProjectStore() {
       if (adv) partial.pending_advanced = adv;
 
       const before = get({ subscribe }).lamps.find((l) => l.id === lampId);
-      const firstApplication = before?.custom_lamp_id !== defId;
       this.updateLamp(lampId, partial);
 
-      // First application of a wall-mounted (horizontal) definition to a lamp
-      // still aimed straight down: put it on a wall aiming across the room, so
-      // the first thing the user sees is the fixture emitting into the room.
+      // A wall-mounted (horizontal) definition as a new lamp's first fixture:
+      // put it on a wall aiming across the room. Changing an existing lamp's
+      // fixture never moves it.
       const isHorizontal = (def.photometricAxis ?? 'down').startsWith('horizontal');
       const aimedDown = !!before && before.aimx === before.x && before.aimy === before.y && before.aimz < before.z;
-      if (firstApplication && isHorizontal && aimedDown) {
+      if (before && isFreshLamp(before) && isHorizontal && aimedDown) {
         try {
           // /place reads the backend lamp as it is now; wait for the queued
           // definition update (axis, type, preset) to land first.
@@ -3780,6 +3780,11 @@ export const project = createProjectStore();
 /** True once the backend has photometry for the lamp (preset applied or file uploaded). */
 export function lampHasPhotometry(l: LampInstance): boolean {
   return !!l.has_ies_file;
+}
+
+/** A lamp that has no fixture yet (just added): its first fixture may place it. */
+export function isFreshLamp(l: LampInstance): boolean {
+  return !l.preset_id && !l.custom_lamp_id && !l.has_ies_file;
 }
 project.subscribe((p) => hasValidLamps.set(p.lamps.some(lampHasPhotometry)));
 project.subscribe((p) => hasZones.set(p.zones.length > 0));

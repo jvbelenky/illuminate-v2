@@ -929,6 +929,47 @@ describe('project store', () => {
       expect(order.indexOf('place')).toBeGreaterThan(order.indexOf('patch-axis'));
     });
 
+    it('changing an existing lamp\'s fixture never moves it (a horizontal definition included)', async () => {
+      let placeCalls = 0;
+      server.use(
+        http.post(`${API_BASE}/session/lamps/:lampId/place`, () => {
+          placeCalls++;
+          return HttpResponse.json({ x: 1, y: 1, z: 0.05, aimx: 1, aimy: 1, aimz: 2.7, angle: 0, tilt: 0, orientation: 0, position_index: 0 });
+        })
+      );
+      const { lampLibrary } = await import('$lib/stores/lampLibrary');
+      vi.mocked(lampLibrary.get).mockReturnValue({ ...baseDef, photometricAxis: 'horizontal_90' });
+      vi.mocked(lampLibrary.toIesFile).mockReturnValue(new File(['ies'], 'test.ies'));
+      const { project } = await import('./project');
+      await project.initSession();
+      const id = await project.addLamp({
+        lamp_type: 'krcl_222', preset_id: 'aerolamp', x: 2, y: 1.5, z: 2.7, aimx: 2, aimy: 1.5, aimz: 0, scaling_factor: 1, enabled: true,
+      });
+      await project.choosePreset(id, 'nukit_torch_go', 'krcl_222', 'floor');
+      await project.applyCustomLamp(id, 'def-1');
+      expect(placeCalls).toBe(0);
+      const lamp = get(project).lamps.find((l) => l.id === id)!;
+      expect([lamp.x, lamp.y, lamp.z, lamp.aimx, lamp.aimy, lamp.aimz]).toEqual([2, 1.5, 2.7, 2, 1.5, 0]);
+    });
+
+    it('a new lamp\'s first fixture places it on that fixture\'s surface', async () => {
+      const modes: string[] = [];
+      server.use(
+        http.post(`${API_BASE}/session/lamps/:lampId/place`, async ({ request }) => {
+          modes.push(((await request.json()) as { mode?: string }).mode ?? '');
+          return HttpResponse.json({ x: 1, y: 1, z: 0.164, aimx: 1, aimy: 1, aimz: 2.7, angle: 0, tilt: 0, orientation: 0, position_index: 0 });
+        })
+      );
+      const { project } = await import('./project');
+      await project.initSession();
+      const id = await project.addLamp({
+        lamp_type: 'krcl_222', x: 2, y: 1.5, z: 2.7, aimx: 2, aimy: 1.5, aimz: 0, scaling_factor: 1, enabled: true,
+      });
+      await project.choosePreset(id, 'nukit_torch_go', 'krcl_222', 'floor');
+      expect(modes).toEqual(['floor']);
+      expect(get(project).lamps.find((l) => l.id === id)!.z).toBeCloseTo(0.164);
+    });
+
     it('session re-init sends each lamp\'s photometric axis and depth', async () => {
       let initBody: { lamps?: Record<string, unknown>[] } | undefined;
       server.use(
