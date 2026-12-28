@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
 ### Added
 - The NuKit Torch v1 and Torch Go, portable units, stand on the floor aimed straight up by default
 - New fixtures: the Far UV Technologies Krypton-11 and Krypton-36 (222 nm), and the AiriA Cirrus AA-C-100, AA-C-200, AA-C-350, AA-C-1400 and AA-C-2300 (254 nm upper-room wall fixtures), and the NuKit Torch Go (222 nm). Each links its test report, hosted by Illuminate
