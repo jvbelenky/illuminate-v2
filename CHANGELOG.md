@@ -19,6 +19,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Retired products are marked "(Legacy)" and listed last: Beacon (Legacy) and NuKit Torch v1 (Legacy). Projects using either still open as before
 
 ### Fixed
+- With 222 nm and 254 nm lamps together, coronavirus and influenza times to 99.9% and beyond now shorten as 254 nm is added. Before, a wavelength with no resistant-fraction data counted as unable to touch the resistant fraction, so those times stayed the same at any 254 nm level. Single-wavelength results and air changes per hour are unchanged
 - Auto-recalculate no longer misses a change made while a calculation is running (a lamp edit answered before the calculation could leave the results marked up to date)
 - Editing a lamp (Rotate, the dimmer, any change) no longer throws the 3D view back out to its starting view when you are zoomed in
 - After an update, Illuminate no longer keeps running an old copy of itself from the browser cache: the page is checked for a newer version on every load, and a page left open across an update still lists its fixtures

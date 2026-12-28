@@ -277,7 +277,11 @@ export function averageKineticsBySpecies(
 
       const n = k1Values.length;
       const meanK1 = k1Values.reduce((s, v) => s + v, 0) / n;
-      const meanK2 = wvRows.reduce((s, r) => s + (r.k2 ?? 0), 0) / wvRows.length;
+      // A wavelength where no record measured a tail uses its mean k1 for the pool: a
+      // k2 of 0 would make the resistant pool immune to it (guv-calcs mean_k2)
+      const meanK2 = wvRows.some(r => r.k2 != null)
+        ? wvRows.reduce((s, r) => s + (r.k2 ?? 0), 0) / wvRows.length
+        : meanK1;
       const meanF = wvRows.reduce((s, r) => s + r.resistant_fraction, 0) / wvRows.length;
 
       let k1Sem = 0;

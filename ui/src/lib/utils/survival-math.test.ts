@@ -368,10 +368,27 @@ describe('averageKineticsBySpecies', () => {
     // Surface row k1=0.50 should NOT be included
   });
 
-  it('handles null k2 as 0', () => {
+  it('a wavelength with no k2 measured uses its mean k1, not 0', () => {
     const result = averageKineticsBySpecies(rows, ['Virus B'], { 254: 5.0 });
     expect(result).toHaveLength(1);
-    expect(result[0].k2List[0]).toBe(0); // null k2 treated as 0
+    expect(result[0].k2List[0]).toBe(0.05);
+  });
+
+  it('a wavelength where some records measured a tail keeps missing k2 as 0', () => {
+    const mixed = [
+      { species: 'Virus D', k1: 0.20, k2: 0.02, resistant_fraction: 0.04, medium: 'Aerosol', wavelength: 222 },
+      { species: 'Virus D', k1: 0.10, k2: null, resistant_fraction: 0.0, medium: 'Aerosol', wavelength: 222 },
+    ];
+    const result = averageKineticsBySpecies(mixed, ['Virus D'], { 222: 5.0 });
+    expect(result[0].k2List[0]).toBeCloseTo(0.01, 10);
+  });
+
+  it('adding 254 nm with no tail data reaches the 222 nm resistant pool', () => {
+    const time = (irr254: number) => {
+      const [sp] = averageKineticsBySpecies(rows, ['Virus B'], { 222: 1.0, 254: irr254 });
+      return logReductionTime(4, sp.irradList, sp.k1List, sp.k2List, sp.fList);
+    };
+    expect(time(50)).toBeLessThan(0.2 * time(1));
   });
 });
 
