@@ -129,17 +129,6 @@ cmd_bump() {
 
   # A released commit is pinned by its tag, so the pin says it is a release
   tag=$(release_tag_of "$sha")
-  # guv-calcs' release ends with a commit restoring .zenodo.json after the tag:
-  # a commit that differs from its latest release only there is that release
-  if [ -z "$tag" ]; then
-    local near
-    near=$(git -C "$dir" describe --tags --abbrev=0 --match 'v[0-9]*' "$sha" 2>/dev/null || true)
-    if [ -n "$near" ] && [ -n "$(release_tag_of "$(git -C "$dir" rev-parse "$near^{commit}")")" ] \
-      && [ -z "$(git -C "$dir" diff --name-only "$near" "$sha" -- . ':(exclude).zenodo.json')" ]; then
-      tag=$near
-      sha=$(git -C "$dir" rev-parse "$near^{commit}")
-    fi
-  fi
   newref=${tag:-$sha}
   [ "$newref" != "$oldref" ] || { echo "Already pinned to ${tag:-${sha:0:7}}"; return 0; }
 
