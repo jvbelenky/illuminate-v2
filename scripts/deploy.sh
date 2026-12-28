@@ -46,20 +46,25 @@ case "$action" in
     echo "=== Pulling latest code ==="
     git pull --rebase
 
-    # Deploy ships the version that release.sh already tagged — it never creates
-    # one. HEAD must carry a release tag; if it doesn't, there's nothing to ship.
-    if ! git tag --points-at HEAD | grep -q '^v'; then
-      echo "Error: HEAD has no release tag — nothing to deploy." >&2
+    # Deploy ships the latest version release.sh tagged — it never creates one.
+    # It builds from the tag, not from HEAD: commits pushed to main after the
+    # release wait for the next one.
+    RELEASE_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null) || {
+      echo "Error: no release tag on main — nothing to deploy." >&2
       echo "       Cut a release first (bumps VERSION, dates the changelog, tags):" >&2
       echo "           make release VERSION=<patch|minor|major>" >&2
       exit 1
-    fi
-
-    VERSION=$(cat VERSION)
+    }
+    VERSION=$(git show "${RELEASE_TAG}:VERSION")
+    [ "v${VERSION}" = "${RELEASE_TAG}" ] \
+        || { echo "Error: ${RELEASE_TAG}'s VERSION file says ${VERSION}." >&2; exit 1; }
+    AHEAD=$(git rev-list --count "${RELEASE_TAG}..HEAD")
     echo "=== Deploying ${IMAGE_NAME} v${VERSION} ==="
+    [ "$AHEAD" = 0 ] || echo "    (main is ${AHEAD} commit(s) past ${RELEASE_TAG}; they ship with the next release)"
 
-    echo "=== Building Docker image ==="
-    docker build -t "${IMAGE_NAME}:v${VERSION}" -t "${IMAGE_NAME}:latest" .
+    echo "=== Building Docker image from ${RELEASE_TAG} ==="
+    git archive --format=tar "${RELEASE_TAG}" \
+      | docker build -t "${IMAGE_NAME}:v${VERSION}" -t "${IMAGE_NAME}:latest" -
 
     echo "=== Restarting container ==="
     docker stop "${CONTAINER_NAME}" || true
